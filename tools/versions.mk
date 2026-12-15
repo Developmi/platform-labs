@@ -62,6 +62,11 @@ HARDENED_REF      := v8.1.0
 HARDENED_COMMIT   := 729de45e1ed3f5c88358dc196b87d05cc3643d70
 
 # Lab 01 pinned component versions (verified 2026-12-15)
+LIBVIRT_PROVIDER_VERSION := 0.9.9
+# Source: https://cloud.debian.org/images/cloud/bookworm/latest/SHA512SUMS (verified 2026-12-15)
+DEBIAN12_IMAGE_URL    := https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2
+DEBIAN12_IMAGE_SHA512 := b2d62a18c4b9101f7c554b23488933d8bd7dffcfc5c0da3126b541601381bab4cd63fd12c75b25dd1cd3fbbcc43a98f796815daedd8f0e73c96e504c047292ab
+
 K3S_VERSION       := v1.37.3+k3s1
 KUBE_BENCH_VERSION := v0.17.0
 CADDY_WAF_REF     := 3030920

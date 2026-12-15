@@ -229,6 +229,47 @@ else
     pass "Docker/iptables: Docker daemon is not active"
 fi
 
+# 7b. UFW on host (if active, must allow lab1br0 input & forwarding for DHCP/DNS/NAT)
+if command -v ufw >/dev/null 2>&1 && systemctl is-active --quiet ufw 2>/dev/null; then
+    UFW_STATUS=""
+    if ufw status >/dev/null 2>&1; then
+        UFW_STATUS="$(ufw status 2>/dev/null || true)"
+    elif sudo -n ufw status >/dev/null 2>&1; then
+        UFW_STATUS="$(sudo -n ufw status 2>/dev/null || true)"
+    elif [[ "${PREFLIGHT_SUDO:-0}" = "1" && -t 0 ]]; then
+        UFW_STATUS="$(sudo ufw status 2>/dev/null || true)"
+    fi
+
+    if [[ -z "$UFW_STATUS" ]]; then
+        fail "UFW: ufw is active and cannot be read non-interactively; ensure ${LAB_BRIDGE} is allowed:
+  sudo ufw allow in on ${LAB_BRIDGE}
+  sudo ufw route allow in on ${LAB_BRIDGE}
+  sudo ufw route allow out on ${LAB_BRIDGE}"
+    elif grep -q "Status: active" <<<"$UFW_STATUS"; then
+        if grep -q "${LAB_BRIDGE}" <<<"$UFW_STATUS"; then
+            pass "UFW: active with rules for ${LAB_BRIDGE}"
+        else
+            fail "UFW: active without rules for ${LAB_BRIDGE} (blocks DHCP/DNS/NAT). Run manually:
+  sudo ufw allow in on ${LAB_BRIDGE}
+  sudo ufw route allow in on ${LAB_BRIDGE}
+  sudo ufw route allow out on ${LAB_BRIDGE}"
+        fi
+    else
+        pass "UFW: inactive"
+    fi
+fi
+
+# 7c. Routing check: ensure lab subnet (10.77.0.0/24) is not hijacked by VPN/Tailscale exit node
+if ip link show "$LAB_BRIDGE" >/dev/null 2>&1; then
+    ROUTE_DEV="$(ip -o route get 10.77.0.10 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p')"
+    if [[ "$ROUTE_DEV" == "$LAB_BRIDGE" ]]; then
+        pass "Routing: 10.77.0.10 routes via ${LAB_BRIDGE}"
+    else
+        fail "Routing: 10.77.0.10 routes via '${ROUTE_DEV:-unknown}' instead of '${LAB_BRIDGE}' (e.g. Tailscale/VPN exit node). Run manually:
+  sudo ip rule add to 10.77.0.0/24 lookup main priority 5268"
+    fi
+fi
+
 # 8. CPU governor (bench mode only)
 GOV_FILE="/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"
 GOVERNOR="unknown"
@@ -245,7 +286,11 @@ fi
 
 if [[ -n "$ENV_FILE" ]]; then
     mkdir -p "$(dirname "$ENV_FILE")"
-    printf 'cpu_governor=%s\n' "$GOVERNOR" >>"$ENV_FILE"
+    {
+        printf 'cpu_governor=%s\n' "$GOVERNOR"
+        printf 'swapon:\n'
+        swapon --show 2>/dev/null || echo "none"
+    } >>"$ENV_FILE"
 fi
 
 if [[ "$FAILURES" -gt 0 ]]; then

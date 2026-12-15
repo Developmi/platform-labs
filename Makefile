@@ -54,20 +54,32 @@ deps:
 		exit 1; \
 	fi
 	@echo "vendor/hardened OK ($(HARDENED_REF) @ $(HARDENED_COMMIT))"
+	@mkdir -p vendor/ansible_collections
+	@$(UV) ansible-galaxy collection install -r vendor/hardened/requirements.yml -p vendor/ansible_collections
+	@mkdir -p vendor/images
+	@if [ ! -f vendor/images/debian-12-genericcloud-amd64.qcow2 ]; then \
+		echo "Downloading Debian 12 genericcloud image..."; \
+		curl -fsSL "$(DEBIAN12_IMAGE_URL)" -o vendor/images/debian-12-genericcloud-amd64.qcow2.tmp; \
+		echo "$(DEBIAN12_IMAGE_SHA512)  vendor/images/debian-12-genericcloud-amd64.qcow2.tmp" | sha512sum -c -; \
+		mv vendor/images/debian-12-genericcloud-amd64.qcow2.tmp vendor/images/debian-12-genericcloud-amd64.qcow2; \
+	else \
+		echo "$(DEBIAN12_IMAGE_SHA512)  vendor/images/debian-12-genericcloud-amd64.qcow2" | sha512sum -c -; \
+	fi
 
 preflight:
 	@$(LAB)/scripts/preflight.sh --mode "$(PREFLIGHT_MODE)"
 
-up: preflight
-	@echo "Lab 01 provisioning will be wired in Stages 1-3."
+up:
+	@$(LAB)/scripts/preflight.sh --mode up --env-file "$(RESULTS_DIR)/env.txt"
+	@$(LAB)/scripts/run_with_watchdog.sh --raw-dir "$(RESULTS_DIR)/raw" --summary "$(RESULTS_DIR)/summary.json" -- $(LAB)/scripts/up.sh
 
 bench:
 	@$(LAB)/scripts/preflight.sh --mode bench --env-file "$(RESULTS_DIR)/env.txt"
-	@echo "Lab 01 benchmark will be wired in Stage 4."
+	@echo "Lab 01 benchmark will be wired in Stage 4 (via run_with_watchdog.sh)."
 
 chaos:
-	@$(LAB)/scripts/preflight.sh --mode chaos
-	@echo "Lab 01 chaos experiments will be wired in Stage 5."
+	@$(LAB)/scripts/preflight.sh --mode chaos --env-file "$(RESULTS_DIR)/env.txt"
+	@echo "Lab 01 chaos experiments will be wired in Stage 5 (via run_with_watchdog.sh)."
 
 down:
 	@echo "Lab 01 teardown will be wired in Stage 6."

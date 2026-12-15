@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+export LC_ALL=C
 
 RAW_DIR=""
 SUMMARY_FILE=""
-TARGET_PID=""
+TARGET_PGID=""
+DONE_FILE=""
 WATCHDOG_MIN_MIB="${WATCHDOG_MIN_MIB:-1024}"
 SWAP_GROWTH_LIMIT_MIB="${SWAP_GROWTH_LIMIT_MIB:-512}"
 INTERVAL_SEC="${WATCHDOG_INTERVAL_SEC:-5}"
+ABORTED=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -18,8 +21,12 @@ while [[ $# -gt 0 ]]; do
         SUMMARY_FILE="${2:?--summary requires a path}"
         shift 2
         ;;
-    --pid)
-        TARGET_PID="${2:?--pid requires a PID}"
+    --pgid)
+        TARGET_PGID="${2:?--pgid requires a PGID}"
+        shift 2
+        ;;
+    --done-file)
+        DONE_FILE="${2:?--done-file requires a path}"
         shift 2
         ;;
     *)
@@ -29,8 +36,8 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-if [[ -z "$RAW_DIR" ]]; then
-    echo "ERROR: --raw-dir is required" >&2
+if [[ -z "$RAW_DIR" || -z "$TARGET_PGID" || -z "$DONE_FILE" ]]; then
+    echo "ERROR: --raw-dir, --pgid, and --done-file are required" >&2
     exit 2
 fi
 
@@ -40,32 +47,14 @@ if [[ ! -f "$CSV_FILE" ]]; then
     echo "timestamp,mem_available_mib,swap_used_mib,lab1_server_rss_mib,lab1_agent_1_rss_mib,lab1_agent_2_rss_mib,total_qemu_rss_mib" >"$CSV_FILE"
 fi
 
-read_mem_kib() {
-    awk '/^MemAvailable:/ {avail=$2} /^SwapTotal:/ {st=$2} /^SwapFree:/ {sf=$2} END {printf "%d %d\n", avail, (st - sf)}' /proc/meminfo
-}
-
-qemu_rss_mib() {
-    local vm="$1"
-    local pid rss_kib
-    pid="$(pgrep -f "qemu-system.*-name.*guest=${vm}(,|\b)" | head -n 1 || true)"
-    if [[ -n "$pid" && -r "/proc/${pid}/status" ]]; then
-        rss_kib="$(awk '/^VmRSS:/ {print $2}' "/proc/${pid}/status" 2>/dev/null || echo 0)"
-        echo $(( ${rss_kib:-0} / 1024 ))
-    else
-        echo 0
-    fi
-}
-
-read -r _ INIT_SWAP_KIB <<<"$(read_mem_kib)"
-INIT_SWAP_MIB=$((INIT_SWAP_KIB / 1024))
-
 abort_run() {
     local reason="$1"
+    [[ "$ABORTED" -eq 1 ]] && return 0
+    ABORTED=1
     echo "[WATCHDOG] ABORTING: ${reason}" >&2
-    if [[ -n "$TARGET_PID" ]] && kill -0 "$TARGET_PID" 2>/dev/null; then
-        kill -TERM "$TARGET_PID" 2>/dev/null || true
+    if [[ -n "$TARGET_PGID" ]]; then
+        kill -TERM -- "-${TARGET_PGID}" 2>/dev/null || true
     fi
-    pkill -TERM -x k6 2>/dev/null || true
 
     if [[ -n "$SUMMARY_FILE" ]]; then
         mkdir -p "$(dirname "$SUMMARY_FILE")"
@@ -77,10 +66,43 @@ abort_run() {
             printf '{"status":"aborted","abort_reason":"%s"}\n' "$reason" >"$SUMMARY_FILE"
         fi
     fi
-    exit 1
 }
 
+on_err_or_exit() {
+    local rc=$?
+    if [[ ! -f "$DONE_FILE" && "$ABORTED" -eq 0 ]]; then
+        abort_run "watchdog exited unexpectedly (rc=${rc}) while watched process group ${TARGET_PGID} was still active"
+        exit 1
+    fi
+    exit "$rc"
+}
+
+trap on_err_or_exit ERR EXIT
+
+read_mem_kib() {
+    awk '/^MemAvailable:/ {avail=$2} /^SwapTotal:/ {st=$2} /^SwapFree:/ {sf=$2} END {printf "%d %d\n", avail, (st - sf)}' /proc/meminfo
+}
+
+qemu_rss_mib() {
+    local vm="$1"
+    local pid rss_kib
+    pid="$(pgrep -f "qemu-system.*-name.*guest=${vm}(,| |$)" | head -n 1 || true)"
+    if [[ -n "$pid" && -r "/proc/${pid}/status" ]]; then
+        rss_kib="$(awk '/^VmRSS:/ {print $2}' "/proc/${pid}/status" 2>/dev/null || echo 0)"
+        echo $(( ${rss_kib:-0} / 1024 ))
+    else
+        echo 0
+    fi
+}
+
+read -r _ INIT_SWAP_KIB <<<"$(read_mem_kib)"
+INIT_SWAP_MIB=$((INIT_SWAP_KIB / 1024))
+
 while true; do
+    if [[ -f "$DONE_FILE" ]]; then
+        exit 0
+    fi
+
     ts="$(date -Iseconds)"
     read -r avail_kib swap_used_kib <<<"$(read_mem_kib)"
     avail_mib=$((avail_kib / 1024))
@@ -96,13 +118,12 @@ while true; do
 
     if [[ "$avail_mib" -lt "$WATCHDOG_MIN_MIB" ]]; then
         abort_run "MemAvailable=${avail_mib} MiB < WATCHDOG_MIN_MIB=${WATCHDOG_MIN_MIB} MiB (VMs preserved for inspection)"
+        exit 1
     fi
     if [[ "$swap_delta" -gt "$SWAP_GROWTH_LIMIT_MIB" ]]; then
         abort_run "Swap used grew by ${swap_delta} MiB (> ${SWAP_GROWTH_LIMIT_MIB} MiB; VMs preserved for inspection)"
+        exit 1
     fi
 
-    if [[ -n "$TARGET_PID" ]] && ! kill -0 "$TARGET_PID" 2>/dev/null; then
-        exit 0
-    fi
     sleep "$INTERVAL_SEC"
 done

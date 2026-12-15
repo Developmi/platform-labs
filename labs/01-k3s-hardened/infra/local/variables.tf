@@ -75,3 +75,27 @@ variable "agent_2_disk_gb" {
   type        = number
   default     = 20
 }
+
+variable "ssh_user" {
+  description = "SSH login user provisioned by cloud-init"
+  type        = string
+  default     = "automation"
+}
+
+variable "ssh_public_key_path" {
+  description = "Path to SSH public key injected into cloud-init"
+  type        = string
+  default     = "~/.ssh/id_ed25519.pub"
+}
+
+variable "ssh_private_key_path" {
+  description = "Path to SSH private key used by Ansible inventory"
+  type        = string
+  default     = "~/.ssh/id_ed25519"
+}
+
+variable "base_image_path" {
+  description = "Path to checksum-verified Debian 12 genericcloud qcow2 image"
+  type        = string
+  default     = "../../../../vendor/images/debian-12-genericcloud-amd64.qcow2"
+}

@@ -1,0 +1,7 @@
+---
+nftables_extra_input_rules:
+  - "ip saddr 10.77.0.0/24 tcp dport { 6443, 10250 } accept"
+  - "ip saddr 10.77.0.0/24 udp dport 51820 accept"
+  - "ip saddr 10.42.0.0/16 accept"
+  - "tcp dport { 80, 443 } accept"
+  - "udp dport 443 accept"
