@@ -58,4 +58,30 @@ echo "==> [Stage 1] Running hardened L2 hardening (l2_tailscale_enabled=false)"
 echo "==> [Stage 1] Applying k3s CIS sysctl & br_netfilter"
 "$UV" run --locked ansible-playbook -i "$INVENTORY" "$ANSIBLE_DIR/playbooks/k3s_cis_sysctl.yml"
 
-echo "==> [Stage 1] VM provisioning and hardening complete."
+RAW_DIR="${RAW_DIR:-$LAB_DIR/results/$(date +%Y-%m-%d)/raw}"
+mkdir -p "$RAW_DIR"
+
+if [[ ! -f "$SECRETS_DIR/k3s_token" ]]; then
+    openssl rand -hex 32 >"$SECRETS_DIR/k3s_token"
+    chmod 600 "$SECRETS_DIR/k3s_token"
+fi
+
+echo "==> [Stage 2] Installing k3s base (pre-CIS)"
+"$UV" run --locked ansible-playbook -i "$INVENTORY" "$ANSIBLE_DIR/playbooks/k3s_install.yml"
+
+echo "==> [Stage 2] Waiting for all k3s nodes to be Ready"
+"$TOOLS/kubectl" --kubeconfig "$SECRETS_DIR/kubeconfig" wait --for=condition=Ready nodes --all --timeout=120s
+
+echo "==> [Stage 2] Running kube-bench (before CIS hardening)"
+"$SCRIPT_DIR/kube-bench.sh" "$RAW_DIR/kube-bench-before.json"
+
+echo "==> [Stage 2] Applying k3s CIS hardening"
+"$UV" run --locked ansible-playbook -i "$INVENTORY" "$ANSIBLE_DIR/playbooks/k3s_harden.yml"
+
+echo "==> [Stage 2] Waiting for all k3s nodes to be Ready after CIS hardening"
+"$TOOLS/kubectl" --kubeconfig "$SECRETS_DIR/kubeconfig" wait --for=condition=Ready nodes --all --timeout=120s
+
+echo "==> [Stage 2] Running kube-bench (after CIS hardening)"
+"$SCRIPT_DIR/kube-bench.sh" "$RAW_DIR/kube-bench-after.json"
+
+echo "==> [Stage 2] k3s installation and CIS hardening complete."

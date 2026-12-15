@@ -65,13 +65,33 @@ deps:
 	else \
 		echo "$(DEBIAN12_IMAGE_SHA512)  vendor/images/debian-12-genericcloud-amd64.qcow2" | sha512sum -c -; \
 	fi
+	@mkdir -p vendor/k3s
+	@k3s_url_ver=$$(printf '%s' "$(K3S_VERSION)" | sed 's/+/%2B/g'); \
+	if [ ! -f vendor/k3s/k3s ]; then \
+		echo "Downloading k3s $(K3S_VERSION)..."; \
+		curl -fsSL "https://github.com/k3s-io/k3s/releases/download/$${k3s_url_ver}/k3s" -o vendor/k3s/k3s.tmp; \
+		echo "$(K3S_BIN_SHA256_AMD64)  vendor/k3s/k3s.tmp" | sha256sum -c -; \
+		chmod +x vendor/k3s/k3s.tmp; \
+		mv vendor/k3s/k3s.tmp vendor/k3s/k3s; \
+	else \
+		echo "$(K3S_BIN_SHA256_AMD64)  vendor/k3s/k3s" | sha256sum -c -; \
+	fi; \
+	if [ ! -f vendor/k3s/install.sh ]; then \
+		echo "Downloading k3s install.sh ($(K3S_VERSION))..."; \
+		curl -fsSL "https://raw.githubusercontent.com/k3s-io/k3s/$${k3s_url_ver}/install.sh" -o vendor/k3s/install.sh.tmp; \
+		echo "$(K3S_INSTALL_SH_SHA256)  vendor/k3s/install.sh.tmp" | sha256sum -c -; \
+		chmod +x vendor/k3s/install.sh.tmp; \
+		mv vendor/k3s/install.sh.tmp vendor/k3s/install.sh; \
+	else \
+		echo "$(K3S_INSTALL_SH_SHA256)  vendor/k3s/install.sh" | sha256sum -c -; \
+	fi
 
 preflight:
 	@$(LAB)/scripts/preflight.sh --mode "$(PREFLIGHT_MODE)"
 
 up:
 	@$(LAB)/scripts/preflight.sh --mode up --env-file "$(RESULTS_DIR)/env.txt"
-	@$(LAB)/scripts/run_with_watchdog.sh --raw-dir "$(RESULTS_DIR)/raw" --summary "$(RESULTS_DIR)/summary.json" -- $(LAB)/scripts/up.sh
+	@RAW_DIR="$(CURDIR)/$(RESULTS_DIR)/raw" $(LAB)/scripts/run_with_watchdog.sh --raw-dir "$(RESULTS_DIR)/raw" --summary "$(RESULTS_DIR)/summary.json" -- $(LAB)/scripts/up.sh
 
 bench:
 	@$(LAB)/scripts/preflight.sh --mode bench --env-file "$(RESULTS_DIR)/env.txt"

@@ -1,0 +1,142 @@
+---
+- name: Install k3s base binaries and cluster (pre-CIS)
+  hosts: k3s_cluster
+  become: true
+  gather_facts: false
+
+  vars:
+    k3s_version: "{{ lookup('env', 'K3S_VERSION') | default('v1.37.3+k3s1', true) }}"
+    k3s_token: "{{ lookup('file', playbook_dir + '/../../.secrets/k3s_token') }}"
+
+  tasks:
+    - name: Ensure /etc/rancher/k3s directory exists
+      ansible.builtin.file:
+        path: /etc/rancher/k3s
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install pinned k3s binary
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../../../vendor/k3s/k3s"
+        dest: /usr/local/bin/k3s
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Copy pinned k3s install.sh
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../../../vendor/k3s/install.sh"
+        dest: /tmp/k3s-install.sh
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write base k3s server config (pre-CIS)
+      when: inventory_hostname in groups['k3s_server']
+      ansible.builtin.copy:
+        dest: /etc/rancher/k3s/config.yaml
+        owner: root
+        group: root
+        mode: "0600"
+        content: |
+          node-ip: {{ ansible_host }}
+          flannel-backend: wireguard-native
+          write-kubeconfig-mode: "0600"
+          disable:
+            - traefik
+          kubelet-arg:
+            - "system-reserved=cpu={{ k3s_system_reserved_cpu }},memory={{ k3s_system_reserved_memory }}"
+            - "kube-reserved=cpu={{ k3s_kube_reserved_cpu }},memory={{ k3s_kube_reserved_memory }}"
+            - "eviction-hard={{ k3s_eviction_hard_memory }}"
+
+    - name: Write base k3s agent config (pre-CIS)
+      when: inventory_hostname in groups['k3s_agents']
+      ansible.builtin.copy:
+        dest: /etc/rancher/k3s/config.yaml
+        owner: root
+        group: root
+        mode: "0600"
+        content: |
+          server: https://{{ hostvars['lab1-server']['ansible_host'] }}:6443
+          node-ip: {{ ansible_host }}
+          kubelet-arg:
+            - "system-reserved=cpu={{ k3s_system_reserved_cpu }},memory={{ k3s_system_reserved_memory }}"
+            - "kube-reserved=cpu={{ k3s_kube_reserved_cpu }},memory={{ k3s_kube_reserved_memory }}"
+            - "eviction-hard={{ k3s_eviction_hard_memory }}"
+
+- name: Bootstrap k3s server
+  hosts: k3s_server
+  become: true
+  gather_facts: false
+
+  vars:
+    k3s_token: "{{ lookup('file', playbook_dir + '/../../.secrets/k3s_token') }}"
+
+  tasks:
+    - name: Check if k3s service is already installed
+      ansible.builtin.stat:
+        path: /etc/systemd/system/k3s.service
+      register: k3s_server_unit
+
+    - name: Run k3s install.sh on server (INSTALL_K3S_SKIP_DOWNLOAD=true)
+      when: not k3s_server_unit.stat.exists
+      ansible.builtin.command: /tmp/k3s-install.sh
+      environment:
+        INSTALL_K3S_SKIP_DOWNLOAD: "true"
+        K3S_TOKEN: "{{ k3s_token }}"
+      changed_when: true
+
+    - name: Ensure k3s server is running
+      ansible.builtin.systemd:
+        name: k3s
+        state: started
+        enabled: true
+
+    - name: Wait for k3s kubeconfig
+      ansible.builtin.wait_for:
+        path: /etc/rancher/k3s/k3s.yaml
+        timeout: 60
+
+    - name: Read kubeconfig from server
+      ansible.builtin.slurp:
+        src: /etc/rancher/k3s/k3s.yaml
+      register: k3s_kubeconfig_raw
+
+    - name: Save kubeconfig locally in .secrets/kubeconfig
+      delegate_to: localhost
+      become: false
+      ansible.builtin.copy:
+        dest: "{{ playbook_dir }}/../../.secrets/kubeconfig"
+        mode: "0600"
+        content: "{{ (k3s_kubeconfig_raw.content | b64decode) | replace('127.0.0.1', hostvars['lab1-server']['ansible_host']) }}"
+
+- name: Join k3s agents
+  hosts: k3s_agents
+  become: true
+  gather_facts: false
+
+  vars:
+    k3s_token: "{{ lookup('file', playbook_dir + '/../../.secrets/k3s_token') }}"
+
+  tasks:
+    - name: Check if k3s-agent service is already installed
+      ansible.builtin.stat:
+        path: /etc/systemd/system/k3s-agent.service
+      register: k3s_agent_unit
+
+    - name: Run k3s install.sh on agent (INSTALL_K3S_SKIP_DOWNLOAD=true)
+      when: not k3s_agent_unit.stat.exists
+      ansible.builtin.command: /tmp/k3s-install.sh
+      environment:
+        INSTALL_K3S_SKIP_DOWNLOAD: "true"
+        K3S_URL: "https://{{ hostvars['lab1-server']['ansible_host'] }}:6443"
+        K3S_TOKEN: "{{ k3s_token }}"
+      changed_when: true
+
+    - name: Ensure k3s-agent is running
+      ansible.builtin.systemd:
+        name: k3s-agent
+        state: started
+        enabled: true

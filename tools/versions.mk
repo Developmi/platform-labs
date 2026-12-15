@@ -67,7 +67,12 @@ LIBVIRT_PROVIDER_VERSION := 0.9.9
 DEBIAN12_IMAGE_URL    := https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2
 DEBIAN12_IMAGE_SHA512 := b2d62a18c4b9101f7c554b23488933d8bd7dffcfc5c0da3126b541601381bab4cd63fd12c75b25dd1cd3fbbcc43a98f796815daedd8f0e73c96e504c047292ab
 
-K3S_VERSION       := v1.37.3+k3s1
-KUBE_BENCH_VERSION := v0.17.0
+K3S_VERSION            := v1.37.3+k3s1
+# Sources (verified 2026-12-15):
+#   k3s binary     github.com/k3s-io/k3s/releases/download/v1.37.3+k3s1/sha256sum-amd64.txt
+#   k3s install.sh raw.githubusercontent.com/k3s-io/k3s/v1.37.3+k3s1/install.sh
+K3S_BIN_SHA256_AMD64   := 08ff1663d3e1aa392785c3d8928a33b296ccb6753037e00b490ce35a9810ec3c
+K3S_INSTALL_SH_SHA256  := ed01f89fd977bf20ac1516bbebf8370bf3ddbaa55dac8aba610956a4c78cc00b
+KUBE_BENCH_VERSION     := v0.17.0
 CADDY_WAF_REF     := 3030920
 SOS_ANIMALES_REF  := v1.3.1

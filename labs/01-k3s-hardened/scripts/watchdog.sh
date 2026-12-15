@@ -7,7 +7,15 @@ SUMMARY_FILE=""
 TARGET_PGID=""
 DONE_FILE=""
 WATCHDOG_MIN_MIB="${WATCHDOG_MIN_MIB:-1024}"
-SWAP_GROWTH_LIMIT_MIB="${SWAP_GROWTH_LIMIT_MIB:-512}"
+if [[ -z "${SWAP_GROWTH_LIMIT_MIB:-}" ]]; then
+    if grep -q '^/dev/zram' /proc/swaps 2>/dev/null; then
+        # CachyOS zram (swappiness=100) compresses cold pages even with >5 GiB MemAvailable
+        # (observed +540 MiB zram growth at MemAvailable=5207 MiB in host-mem.csv).
+        SWAP_GROWTH_LIMIT_MIB=2048
+    else
+        SWAP_GROWTH_LIMIT_MIB=512
+    fi
+fi
 INTERVAL_SEC="${WATCHDOG_INTERVAL_SEC:-5}"
 ABORTED=0
 

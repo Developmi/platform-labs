@@ -66,3 +66,10 @@ nftables_extra_input_rules:
   - "ip saddr 10.77.0.0/24 tcp dport { 6443, 10250 } accept"
   - "ip saddr 10.77.0.0/24 udp dport 51820 accept"
   - "ip saddr 10.42.0.0/16 accept"
+
+# Kubelet OOM & resource reservations (Etapa 0)
+k3s_system_reserved_cpu: "100m"
+k3s_system_reserved_memory: "256Mi"
+k3s_kube_reserved_cpu: "100m"
+k3s_kube_reserved_memory: "256Mi"
+k3s_eviction_hard_memory: "memory.available<200Mi"

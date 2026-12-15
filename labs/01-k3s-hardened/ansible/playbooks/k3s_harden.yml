@@ -1,0 +1,153 @@
+---
+- name: Apply CIS hardening configuration to k3s cluster
+  hosts: k3s_cluster
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Ensure k3s server directories exist
+      when: inventory_hostname in groups['k3s_server']
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "{{ item.mode }}"
+      loop:
+        - {path: "/var/lib/rancher/k3s/server", mode: "0755"}
+        - {path: "/var/lib/rancher/k3s/server/logs", mode: "0700"}
+
+    - name: Deploy CIS audit policy (/var/lib/rancher/k3s/server/audit.yaml)
+      when: inventory_hostname in groups['k3s_server']
+      ansible.builtin.copy:
+        dest: /var/lib/rancher/k3s/server/audit.yaml
+        owner: root
+        group: root
+        mode: "0600"
+        content: |
+          # K3s CIS Hardening Guide - Audit Policy
+          # https://docs.k3s.io/security/hardening-guide#pod-security-admission--audit-logging
+          apiVersion: audit.k8s.io/v1
+          kind: Policy
+          rules:
+            - level: Metadata
+      notify: Restart k3s server
+
+    - name: Deploy Pod Security Admission config (/var/lib/rancher/k3s/server/psa.yaml)
+      when: inventory_hostname in groups['k3s_server']
+      ansible.builtin.copy:
+        dest: /var/lib/rancher/k3s/server/psa.yaml
+        owner: root
+        group: root
+        mode: "0600"
+        content: |
+          # K3s CIS Hardening Guide - Pod Security Admission (default: restricted)
+          # https://docs.k3s.io/security/hardening-guide#pod-security-admission
+          apiVersion: apiserver.config.k8s.io/v1
+          kind: AdmissionConfiguration
+          plugins:
+            - name: PodSecurity
+              configuration:
+                apiVersion: pod-security.admission.config.k8s.io/v1
+                kind: PodSecurityConfiguration
+                defaults:
+                  enforce: "restricted"
+                  enforce-version: "latest"
+                  audit: "restricted"
+                  audit-version: "latest"
+                  warn: "restricted"
+                  warn-version: "latest"
+                exemptions:
+                  usernames: []
+                  runtimeClasses: []
+                  namespaces:
+                    # System components (flannel, coredns, servicelb, local-path) require privileged/hostNetwork
+                    - kube-system
+                    # Ephemeral namespace for kube-bench CIS scanner Job (hostPID + hostPath)
+                    - kube-bench
+      notify: Restart k3s server
+
+    - name: Write hardened k3s server config (/etc/rancher/k3s/config.yaml)
+      when: inventory_hostname in groups['k3s_server']
+      ansible.builtin.copy:
+        dest: /etc/rancher/k3s/config.yaml
+        owner: root
+        group: root
+        mode: "0600"
+        content: |
+          # K3s CIS Hardening Guide (https://docs.k3s.io/security/hardening-guide)
+          node-ip: {{ ansible_host }}
+          flannel-backend: wireguard-native
+          write-kubeconfig-mode: "0600"
+          disable:
+            - traefik
+          # § Host Kernel Parameters / Kubelet: enforce sysctl defaults
+          protect-kernel-defaults: true
+          # § Secrets Encryption: encrypt Kubernetes Secrets at rest
+          secrets-encryption: true
+          # § API Server Arguments (PSA, Audit Logging, Admission)
+          kube-apiserver-arg:
+            - "enable-admission-plugins=NodeRestriction"
+            - "admission-control-config-file=/var/lib/rancher/k3s/server/psa.yaml"
+            - "audit-policy-file=/var/lib/rancher/k3s/server/audit.yaml"
+            - "audit-log-path=/var/lib/rancher/k3s/server/logs/audit.log"
+            - "audit-log-maxage=30"
+            - "audit-log-maxbackup=10"
+            - "audit-log-maxsize=100"
+            - "request-timeout=60s"
+            - "service-account-lookup=true"
+            - "service-account-extend-token-expiration=false"
+            - "profiling=false"
+            - "tls-cipher-suites=TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+          # § Controller Manager Arguments
+          kube-controller-manager-arg:
+            - "terminated-pod-gc-threshold=10"
+            - "use-service-account-credentials=true"
+            - "profiling=false"
+          # § Scheduler Arguments
+          kube-scheduler-arg:
+            - "profiling=false"
+            - "bind-address=127.0.0.1"
+          # § Kubelet Arguments + OOM reservations
+          kubelet-arg:
+            - "streaming-connection-idle-timeout=5m"
+            - "make-iptables-util-chains=true"
+            - "event-qps=0"
+            - "system-reserved=cpu={{ k3s_system_reserved_cpu }},memory={{ k3s_system_reserved_memory }}"
+            - "kube-reserved=cpu={{ k3s_kube_reserved_cpu }},memory={{ k3s_kube_reserved_memory }}"
+            - "eviction-hard={{ k3s_eviction_hard_memory }}"
+      notify: Restart k3s server
+
+    - name: Write hardened k3s agent config (/etc/rancher/k3s/config.yaml)
+      when: inventory_hostname in groups['k3s_agents']
+      ansible.builtin.copy:
+        dest: /etc/rancher/k3s/config.yaml
+        owner: root
+        group: root
+        mode: "0600"
+        content: |
+          # K3s CIS Hardening Guide (https://docs.k3s.io/security/hardening-guide)
+          server: https://{{ hostvars['lab1-server']['ansible_host'] }}:6443
+          node-ip: {{ ansible_host }}
+          # § Host Kernel Parameters / Kubelet
+          protect-kernel-defaults: true
+          # § Kubelet Arguments + OOM reservations
+          kubelet-arg:
+            - "streaming-connection-idle-timeout=5m"
+            - "make-iptables-util-chains=true"
+            - "event-qps=0"
+            - "system-reserved=cpu={{ k3s_system_reserved_cpu }},memory={{ k3s_system_reserved_memory }}"
+            - "kube-reserved=cpu={{ k3s_kube_reserved_cpu }},memory={{ k3s_kube_reserved_memory }}"
+            - "eviction-hard={{ k3s_eviction_hard_memory }}"
+      notify: Restart k3s agent
+
+  handlers:
+    - name: Restart k3s server
+      ansible.builtin.systemd:
+        name: k3s
+        state: restarted
+
+    - name: Restart k3s agent
+      ansible.builtin.systemd:
+        name: k3s-agent
+        state: restarted
