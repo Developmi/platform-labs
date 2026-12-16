@@ -161,6 +161,29 @@ print(f"{total_failed},{err_secs},{peak_p95},{peak_p99},{peak_max}")
 PYEOF
 }
 
+ensure_clean_waf_pod() {
+    local pod_old new_pod ready restarts
+    pod_old="$(kc -n caddy-waf get pods -l app.kubernetes.io/name=caddy-waf --field-selector spec.nodeName=lab1-agent-1 -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)"
+    if [[ -n "$pod_old" ]]; then
+        echo "==> Resetting WAF pod ${pod_old} on lab1-agent-1 for clean restartCount=0..."
+        kc -n caddy-waf delete pod "$pod_old" --wait=true >/dev/null
+    fi
+    local deadline=$(( $(date +%s) + 120 ))
+    while [[ $(date +%s) -lt $deadline ]]; do
+        new_pod="$(kc -n caddy-waf get pods -l app.kubernetes.io/name=caddy-waf --field-selector spec.nodeName=lab1-agent-1 -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)"
+        ready="$(kc -n caddy-waf get pods -l app.kubernetes.io/name=caddy-waf --field-selector spec.nodeName=lab1-agent-1 -o jsonpath='{.items[0].status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)"
+        restarts="$(kc -n caddy-waf get pods -l app.kubernetes.io/name=caddy-waf --field-selector spec.nodeName=lab1-agent-1 -o jsonpath='{.items[0].status.containerStatuses[0].restartCount}' 2>/dev/null || echo 99)"
+        if [[ -n "$new_pod" && "$new_pod" != "$pod_old" && "$ready" == "True" && "$restarts" == "0" ]]; then
+            echo "==> Clean WAF pod ${new_pod} Ready=True restartCount=0; waiting 60s stability..."
+            sleep 60
+            return 0
+        fi
+        sleep 2
+    done
+    echo "ERROR: Clean WAF pod on lab1-agent-1 did not become ready with restartCount=0" >&2
+    return 1
+}
+
 run_experiment() {
     local exp="$1"
     local rep="$2"
@@ -174,6 +197,9 @@ run_experiment() {
     local ep_txt="${CHAOS_DIR}/${tag}-endpointslices.txt"
 
     wait_cluster_ready
+    if [[ "$exp" == "exp1b_kill9_local" || "$exp" == "exp2b_kill9_cluster" ]]; then
+        ensure_clean_waf_pod
+    fi
     echo "==> [${tag}] Starting k6 (${DURATION} @ ${RPS} RPS, Scenario C) -> ${TARGET_URL}"
 
     taskset -c "$K6_CPUS" "$K6" run --quiet \
@@ -218,6 +244,7 @@ run_experiment() {
         local down_sec=45
         [[ "$exp" == "exp3b_destroy_agent2_120s" ]] && down_sec=120
         echo "==> [${tag}] Destroying lab1-agent-2 (virsh destroy) for ${down_sec}s"
+        : >"$ep_txt"
         virsh -c qemu:///system destroy lab1-agent-2
         local notready_s="not_reached"
         for i in $(seq 1 "$down_sec"); do
@@ -226,12 +253,14 @@ run_experiment() {
                 st="$(kc get node lab1-agent-2 -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || echo False)"
                 [[ "$st" != "True" ]] && notready_s="$i"
             fi
-            if [[ "$i" -eq 60 || "$i" -eq "$down_sec" ]]; then
+            if [[ "$i" -eq 30 || "$i" -eq 60 || "$i" -eq 90 || "$i" -eq "$down_sec" ]]; then
                 {
                     echo "=== EndpointSlices @ +${i}s (NotReady at +${notready_s}s) ==="
-                    kc -n caddy-waf get endpointslices -o wide
-                    kc -n sos-animales get endpointslices -o wide
-                } >"$ep_txt" 2>&1 || true
+                    for ns in caddy-waf sos-animales; do
+                        echo "--- ns=${ns} ---"
+                        kc -n "$ns" get endpointslices -o json | jq -c '.items[] | {slice: .metadata.name, endpoints: [.endpoints[]? | {ip: .addresses[0], node: .nodeName, ready: .conditions.ready, serving: .conditions.serving, terminating: .conditions.terminating}]}'
+                    done
+                } >>"$ep_txt" 2>&1 || true
             fi
             sleep 1
         done
