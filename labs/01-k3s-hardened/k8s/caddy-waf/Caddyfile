@@ -1,0 +1,80 @@
+# Lab 01 Caddyfile for caddy-waf (HTTP :80; TLS out of scope in local lab)
+# Same security_headers and rate_limiting snippets as Caddyfile.example, with SecRuleEngine On.
+{
+    order coraza_waf first
+    order rate_limit before basicauth
+
+    admin 0.0.0.0:2019
+    metrics
+
+    log {
+        output stdout
+        level "info"
+        format json {
+            time_format "iso8601"
+        }
+    }
+}
+
+(waf) {
+    coraza_waf {
+        directives `
+            Include /etc/caddy/coraza.conf
+            Include /etc/caddy/owasp-crs/crs-setup.conf
+            Include /etc/caddy/owasp-crs/rules/*.conf
+
+            SecRuleEngine On
+
+            SecAuditEngine RelevantOnly
+            SecAuditLog /dev/stdout
+            SecAuditLogFormat JSON
+            SecAuditLogParts ABCDEFGHIJKZ
+        `
+    }
+}
+
+(security_headers) {
+    header {
+        -Server
+        -X-Powered-By
+        -X-AspNet-Version
+
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+        X-Permitted-Cross-Domain-Policies "none"
+        Content-Security-Policy "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self';"
+    }
+}
+
+(rate_limiting) {
+    rate_limit {
+        zone default {
+            key {remote_host}
+            events 100
+            window 1m
+        }
+    }
+}
+
+:80 {
+    import waf
+    import security_headers
+    import rate_limiting
+
+    log {
+        output stdout
+        format json {
+            time_format "iso8601"
+        }
+    }
+
+    @sensitive_paths {
+        path /.git* /.env* /.aws* /.docker* *.sql *.htpasswd *.bak *.conf
+    }
+    respond @sensitive_paths "Forbidden" 403
+
+    reverse_proxy sos-animales.sos-animales.svc:8000
+}

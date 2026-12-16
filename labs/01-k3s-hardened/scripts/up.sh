@@ -87,4 +87,7 @@ echo "==> [Stage 2] Waiting for all k3s nodes to be Ready after CIS hardening"
 echo "==> [Stage 2] Running kube-bench (after CIS hardening)"
 "$SCRIPT_DIR/kube-bench.sh" after "$RAW_DIR"
 
-echo "==> [Stage 2] k3s installation and CIS hardening complete."
+echo "==> [Stage 3] Deploying sos-animales + caddy-waf"
+ENV_FILE="${ENV_FILE:-$LAB_DIR/results/$(date +%Y-%m-%d)/env.txt}" "$SCRIPT_DIR/deploy_apps.sh"
+
+echo "==> [Stage 2-3] k3s installation, CIS hardening, and app deployment complete."

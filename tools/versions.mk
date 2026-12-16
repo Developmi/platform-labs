@@ -76,5 +76,13 @@ K3S_INSTALL_SH_SHA256  := ed01f89fd977bf20ac1516bbebf8370bf3ddbaa55dac8aba610956
 KUBE_BENCH_VERSION     := v0.17.0
 # Source: github.com/aquasecurity/kube-bench/releases/tag/v0.17.0 (verified 2026-12-15)
 KUBE_BENCH_TAR_SHA256_AMD64 := 6cdba6e4a191beca209270b4ff8d4f49405a865532b648f29c3b97ab110567ff
+CADDY_WAF_REPO     := https://github.com/Developmi/caddy-waf.git
+CADDY_WAF_REF      := 3030920
+SOS_ANIMALES_REPO  := https://github.com/Developmi/sos-animales.git
+SOS_ANIMALES_REF   := v1.3.1
+SOS_ANIMALES_COMMIT_PREFIX := 0bb546c
+# Sources (verified 2026-12-15 via docker pull/inspect):
+POSTGRES_IMAGE     := postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+VALKEY_IMAGE       := valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
 CADDY_WAF_REF     := 3030920
 SOS_ANIMALES_REF  := v1.3.1

@@ -25,14 +25,15 @@ export JQ_SHA256_LINUX_AMD64 JQ_SHA256_LINUX_ARM64
 
 .DEFAULT_GOAL := help
 
-.PHONY: help deps preflight up bench chaos down lint
+.PHONY: help deps preflight up verify bench chaos down lint
 
 help:
 	@echo "platform-labs — Lab 01 (k3s-hardened + caddy-waf)"
 	@echo ""
-	@echo "  make deps        Install pinned tools, uv env, and vendor/hardened ($(HARDENED_REF))"
+	@echo "  make deps        Install pinned tools, uv env, and vendor/{hardened,caddy-waf,sos-animales}"
 	@echo "  make preflight   Run host OOM & libvirt/Docker preflight checks"
 	@echo "  make up          Provision VMs, harden, install k3s, and deploy workloads"
+	@echo "  make verify      Run Stage 3 functional & security verification checks"
 	@echo "  make bench       Run k6 benchmark suite"
 	@echo "  make chaos       Run chaos experiments under load"
 	@echo "  make down        Destroy VMs, network, and pool volumes (keeps results/)"
@@ -95,13 +96,34 @@ deps:
 	else \
 		echo "$(KUBE_BENCH_TAR_SHA256_AMD64)  vendor/kube-bench/kube-bench_linux_amd64.tar.gz" | sha256sum -c -; \
 	fi
+	@if [ ! -d vendor/caddy-waf/.git ]; then \
+		git clone "$(CADDY_WAF_REPO)" vendor/caddy-waf; \
+	fi
+	@git -C vendor/caddy-waf fetch --all --tags --quiet
+	@git -C vendor/caddy-waf checkout --detach "$(CADDY_WAF_REF)"
+	@echo "vendor/caddy-waf OK ($$(git -C vendor/caddy-waf rev-parse --short HEAD))"
+	@if [ ! -d vendor/sos-animales/.git ]; then \
+		git clone --depth 1 --branch "$(SOS_ANIMALES_REF)" "$(SOS_ANIMALES_REPO)" vendor/sos-animales; \
+	else \
+		git -C vendor/sos-animales fetch --depth 1 origin tag "$(SOS_ANIMALES_REF)"; \
+		git -C vendor/sos-animales checkout --detach "$(SOS_ANIMALES_REF)"; \
+	fi
+	@actual_sos=$$(git -C vendor/sos-animales rev-parse --short HEAD); \
+	if [[ "$$actual_sos" != $(SOS_ANIMALES_COMMIT_PREFIX)* ]]; then \
+		echo "ERROR: vendor/sos-animales commit mismatch: got $$actual_sos, expected $(SOS_ANIMALES_COMMIT_PREFIX)*" >&2; \
+		exit 1; \
+	fi; \
+	echo "vendor/sos-animales OK ($(SOS_ANIMALES_REF) @ $$actual_sos)"
 
 preflight:
 	@$(LAB)/scripts/preflight.sh --mode "$(PREFLIGHT_MODE)"
 
 up:
 	@$(LAB)/scripts/preflight.sh --mode up --env-file "$(RESULTS_DIR)/env.txt"
-	@RAW_DIR="$(CURDIR)/$(RESULTS_DIR)/raw" $(LAB)/scripts/run_with_watchdog.sh --raw-dir "$(RESULTS_DIR)/raw" --summary "$(RESULTS_DIR)/summary.json" -- $(LAB)/scripts/up.sh
+	@RAW_DIR="$(CURDIR)/$(RESULTS_DIR)/raw" ENV_FILE="$(CURDIR)/$(RESULTS_DIR)/env.txt" $(LAB)/scripts/run_with_watchdog.sh --raw-dir "$(RESULTS_DIR)/raw" --summary "$(RESULTS_DIR)/summary.json" -- $(LAB)/scripts/up.sh
+
+verify:
+	@RAW_DIR="$(CURDIR)/$(RESULTS_DIR)/raw" $(LAB)/scripts/verify.sh
 
 bench:
 	@$(LAB)/scripts/preflight.sh --mode bench --env-file "$(RESULTS_DIR)/env.txt"
@@ -124,8 +146,10 @@ lint:
 		$(UV) ansible-lint $(LAB)/ansible; \
 	fi
 	@if find $(LAB)/k8s -name '*.yml' -o -name '*.yaml' 2>/dev/null | grep -q .; then \
-		$(TOOLS)/kubeconform -strict -summary $(LAB)/k8s; \
-		$(TOOLS)/kube-linter lint $(LAB)/k8s; \
+		$(TOOLS)/kubectl kustomize --load-restrictor=LoadRestrictionsNone $(LAB)/k8s/caddy-waf | $(TOOLS)/kubeconform -strict -summary -; \
+		$(TOOLS)/kubectl kustomize --load-restrictor=LoadRestrictionsNone $(LAB)/k8s/caddy-waf | $(TOOLS)/kube-linter lint -; \
+		$(TOOLS)/kubeconform -strict -summary $(LAB)/k8s/sos-animales/*.yaml; \
+		$(TOOLS)/kube-linter lint $(LAB)/k8s/sos-animales/*.yaml; \
 	fi
 	@$(TOOLS)/actionlint
 	@$(TOOLS)/zizmor .github/workflows
