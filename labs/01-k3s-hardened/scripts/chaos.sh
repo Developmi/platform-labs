@@ -197,7 +197,7 @@ run_experiment() {
     local ep_txt="${CHAOS_DIR}/${tag}-endpointslices.txt"
 
     wait_cluster_ready
-    if [[ "$exp" == "exp1b_kill9_local" || "$exp" == "exp2b_kill9_cluster" ]]; then
+    if [[ "$exp" == "exp1_pod_delete_local" || "$exp" == "exp2_pod_delete_cluster" || "$exp" == "exp1b_kill9_local" || "$exp" == "exp2b_kill9_cluster" ]]; then
         ensure_clean_waf_pod
     fi
     echo "==> [${tag}] Starting k6 (${DURATION} @ ${RPS} RPS, Scenario C) -> ${TARGET_URL}"
@@ -303,7 +303,7 @@ RUNS_CSV="${CHAOS_DIR}/chaos-runs-${MODE}.csv"
 SUMMARY_CSV="${CHAOS_DIR}/chaos-summary-${MODE}.csv"
 echo "experiment,rep,chaos_start_utc,failed_requests,error_seconds,recovery_seconds,peak_p95_ms,peak_p99_ms,peak_max_ms" >"$RUNS_CSV"
 
-if [[ "$MODE" == "graceful" || "$MODE" == "all" ]]; then
+if [[ "$MODE" == "graceful" || "$MODE" == "graceful-pods" || "$MODE" == "all" ]]; then
     kc -n caddy-waf patch svc caddy-waf -p '{"spec":{"externalTrafficPolicy":"Local"}}' >/dev/null
     for rep in $(seq 1 "$REPS"); do run_experiment "exp1_pod_delete_local" "$rep" "$RUNS_CSV"; done
 
@@ -311,7 +311,9 @@ if [[ "$MODE" == "graceful" || "$MODE" == "all" ]]; then
     for rep in $(seq 1 "$REPS"); do run_experiment "exp2_pod_delete_cluster" "$rep" "$RUNS_CSV"; done
     kc -n caddy-waf patch svc caddy-waf -p '{"spec":{"externalTrafficPolicy":"Local"}}' >/dev/null
 
-    for rep in $(seq 1 "$REPS"); do run_experiment "exp3_destroy_agent2" "$rep" "$RUNS_CSV"; done
+    if [[ "$MODE" != "graceful-pods" ]]; then
+        for rep in $(seq 1 "$REPS"); do run_experiment "exp3_destroy_agent2" "$rep" "$RUNS_CSV"; done
+    fi
 fi
 
 if [[ "$MODE" == "abrupt" || "$MODE" == "all" ]]; then
