@@ -25,12 +25,13 @@ export JQ_SHA256_LINUX_AMD64 JQ_SHA256_LINUX_ARM64
 
 .DEFAULT_GOAL := help
 
-.PHONY: help deps preflight up verify bench-calibrate bench chaos down lint
+.PHONY: help deps-ci deps preflight up verify bench-calibrate bench chaos down lint
 
 help:
 	@echo "platform-labs — Lab 01 (k3s-hardened + caddy-waf)"
 	@echo ""
-	@echo "  make deps        Install pinned tools, uv env, and vendor/{hardened,caddy-waf,sos-animales}"
+	@echo "  make deps-ci     Install pinned tools, uv env, hardened + collections, and caddy-waf manifests"
+	@echo "  make deps        Run deps-ci plus VM base image, k3s, kube-bench, and sos-animales"
 	@echo "  make preflight   Run host OOM & libvirt/Docker preflight checks"
 	@echo "  make up          Provision VMs, harden, install k3s, and deploy workloads"
 	@echo "  make verify      Run Stage 3 functional & security verification checks"
@@ -39,7 +40,7 @@ help:
 	@echo "  make down        Destroy VMs, network, and pool volumes (keeps results/)"
 	@echo "  make lint        Run all local CI linters"
 
-deps:
+deps-ci:
 	@./tools/install.sh
 	@$(TOOLS)/uv sync --locked
 	@mkdir -p vendor
@@ -57,10 +58,18 @@ deps:
 	@echo "vendor/hardened OK ($(HARDENED_REF) @ $(HARDENED_COMMIT))"
 	@mkdir -p vendor/ansible_collections
 	@$(UV) ansible-galaxy collection install -r vendor/hardened/requirements.yml -p vendor/ansible_collections
+	@if [ ! -d vendor/caddy-waf/.git ]; then \
+		git clone "$(CADDY_WAF_REPO)" vendor/caddy-waf; \
+	fi
+	@git -C vendor/caddy-waf fetch --all --tags --quiet
+	@git -C vendor/caddy-waf checkout --detach "$(CADDY_WAF_REF)"
+	@echo "vendor/caddy-waf OK ($$(git -C vendor/caddy-waf rev-parse --short HEAD))"
+
+deps: deps-ci
 	@mkdir -p vendor/images
 	@if [ ! -f vendor/images/debian-12-genericcloud-amd64.qcow2 ]; then \
 		echo "Downloading Debian 12 genericcloud image..."; \
-		curl -fsSL "$(DEBIAN12_IMAGE_URL)" -o vendor/images/debian-12-genericcloud-amd64.qcow2.tmp; \
+		curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors "$(DEBIAN12_IMAGE_URL)" -o vendor/images/debian-12-genericcloud-amd64.qcow2.tmp; \
 		echo "$(DEBIAN12_IMAGE_SHA512)  vendor/images/debian-12-genericcloud-amd64.qcow2.tmp" | sha512sum -c -; \
 		mv vendor/images/debian-12-genericcloud-amd64.qcow2.tmp vendor/images/debian-12-genericcloud-amd64.qcow2; \
 	else \
@@ -70,7 +79,7 @@ deps:
 	@k3s_url_ver=$$(printf '%s' "$(K3S_VERSION)" | sed 's/+/%2B/g'); \
 	if [ ! -f vendor/k3s/k3s ]; then \
 		echo "Downloading k3s $(K3S_VERSION)..."; \
-		curl -fsSL "https://github.com/k3s-io/k3s/releases/download/$${k3s_url_ver}/k3s" -o vendor/k3s/k3s.tmp; \
+		curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors "https://github.com/k3s-io/k3s/releases/download/$${k3s_url_ver}/k3s" -o vendor/k3s/k3s.tmp; \
 		echo "$(K3S_BIN_SHA256_AMD64)  vendor/k3s/k3s.tmp" | sha256sum -c -; \
 		chmod +x vendor/k3s/k3s.tmp; \
 		mv vendor/k3s/k3s.tmp vendor/k3s/k3s; \
@@ -79,7 +88,7 @@ deps:
 	fi; \
 	if [ ! -f vendor/k3s/install.sh ]; then \
 		echo "Downloading k3s install.sh ($(K3S_VERSION))..."; \
-		curl -fsSL "https://raw.githubusercontent.com/k3s-io/k3s/$${k3s_url_ver}/install.sh" -o vendor/k3s/install.sh.tmp; \
+		curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors "https://raw.githubusercontent.com/k3s-io/k3s/$${k3s_url_ver}/install.sh" -o vendor/k3s/install.sh.tmp; \
 		echo "$(K3S_INSTALL_SH_SHA256)  vendor/k3s/install.sh.tmp" | sha256sum -c -; \
 		chmod +x vendor/k3s/install.sh.tmp; \
 		mv vendor/k3s/install.sh.tmp vendor/k3s/install.sh; \
@@ -90,18 +99,12 @@ deps:
 	@kb_ver=$(patsubst v%,%,$(KUBE_BENCH_VERSION)); \
 	if [ ! -f vendor/kube-bench/kube-bench_linux_amd64.tar.gz ]; then \
 		echo "Downloading kube-bench $(KUBE_BENCH_VERSION)..."; \
-		curl -fsSL "https://github.com/aquasecurity/kube-bench/releases/download/$(KUBE_BENCH_VERSION)/kube-bench_$${kb_ver}_linux_amd64.tar.gz" -o vendor/kube-bench/kube-bench_linux_amd64.tar.gz.tmp; \
+		curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors "https://github.com/aquasecurity/kube-bench/releases/download/$(KUBE_BENCH_VERSION)/kube-bench_$${kb_ver}_linux_amd64.tar.gz" -o vendor/kube-bench/kube-bench_linux_amd64.tar.gz.tmp; \
 		echo "$(KUBE_BENCH_TAR_SHA256_AMD64)  vendor/kube-bench/kube-bench_linux_amd64.tar.gz.tmp" | sha256sum -c -; \
 		mv vendor/kube-bench/kube-bench_linux_amd64.tar.gz.tmp vendor/kube-bench/kube-bench_linux_amd64.tar.gz; \
 	else \
 		echo "$(KUBE_BENCH_TAR_SHA256_AMD64)  vendor/kube-bench/kube-bench_linux_amd64.tar.gz" | sha256sum -c -; \
 	fi
-	@if [ ! -d vendor/caddy-waf/.git ]; then \
-		git clone "$(CADDY_WAF_REPO)" vendor/caddy-waf; \
-	fi
-	@git -C vendor/caddy-waf fetch --all --tags --quiet
-	@git -C vendor/caddy-waf checkout --detach "$(CADDY_WAF_REF)"
-	@echo "vendor/caddy-waf OK ($$(git -C vendor/caddy-waf rev-parse --short HEAD))"
 	@if [ ! -d vendor/sos-animales/.git ]; then \
 		git clone --depth 1 --branch "$(SOS_ANIMALES_REF)" "$(SOS_ANIMALES_REPO)" vendor/sos-animales; \
 	else \
