@@ -1,0 +1,11 @@
+[project]
+name = "platform-labs"
+version = "0.1.0"
+description = "Reproducible, benchmarked infrastructure labs for Developmi"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "ansible-core>=2.21,<2.22",
+    "ansible-lint>=26.6",
+    "yamllint>=1.38",
+]

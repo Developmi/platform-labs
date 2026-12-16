@@ -1,0 +1,301 @@
+NAMESPACE      LAST SEEN   TYPE      REASON                    OBJECT                                        MESSAGE
+kube-system    57m         Normal    Scheduled                 pod/svclb-caddy-waf-131bca96-ftb7s            Successfully assigned kube-system/svclb-caddy-waf-131bca96-ftb7s to lab1-agent-1
+default        55m         Normal    Starting                  node/lab1-agent-2                             
+default        45m         Normal    Starting                  node/lab1-agent-2                             
+caddy-waf      12m         Normal    Scheduled                 pod/caddy-waf-5584f46f57-49jzp                Successfully assigned caddy-waf/caddy-waf-5584f46f57-49jzp to lab1-agent-1
+caddy-waf      36m         Normal    Scheduled                 pod/caddy-waf-5584f46f57-swhcd                Successfully assigned caddy-waf/caddy-waf-5584f46f57-swhcd to lab1-agent-1
+caddy-waf      18m         Normal    Scheduled                 pod/caddy-waf-5584f46f57-t7lw4                Successfully assigned caddy-waf/caddy-waf-5584f46f57-t7lw4 to lab1-agent-1
+caddy-waf      42m         Normal    Scheduled                 pod/caddy-waf-5bb45c6584-kzgk4                Successfully assigned caddy-waf/caddy-waf-5bb45c6584-kzgk4 to lab1-agent-2
+caddy-waf      30m         Normal    Scheduled                 pod/caddy-waf-5584f46f57-tw2pg                Successfully assigned caddy-waf/caddy-waf-5584f46f57-tw2pg to lab1-agent-1
+caddy-waf      24m         Normal    Scheduled                 pod/caddy-waf-5584f46f57-jqtxf                Successfully assigned caddy-waf/caddy-waf-5584f46f57-jqtxf to lab1-agent-1
+caddy-waf      42m         Normal    Scheduled                 pod/caddy-waf-5bb45c6584-895st                Successfully assigned caddy-waf/caddy-waf-5bb45c6584-895st to lab1-agent-1
+kube-system    18m         Normal    Scheduled                 pod/svclb-caddy-waf-131bca96-5h2v5            Successfully assigned kube-system/svclb-caddy-waf-131bca96-5h2v5 to lab1-agent-1
+kube-system    18m         Normal    Scheduled                 pod/svclb-caddy-waf-131bca96-6d9dl            Successfully assigned kube-system/svclb-caddy-waf-131bca96-6d9dl to lab1-agent-2
+kube-system    58m         Normal    Scheduled                 pod/svclb-caddy-waf-131bca96-bm4wm            Successfully assigned kube-system/svclb-caddy-waf-131bca96-bm4wm to lab1-server
+caddy-waf      16m         Normal    Scheduled                 pod/caddy-waf-5584f46f57-v4wt8                Successfully assigned caddy-waf/caddy-waf-5584f46f57-v4wt8 to lab1-agent-1
+default        50m         Normal    Starting                  node/lab1-agent-2                             
+kube-system    57m         Normal    Scheduled                 pod/svclb-caddy-waf-131bca96-kng7x            Successfully assigned kube-system/svclb-caddy-waf-131bca96-kng7x to lab1-agent-2
+caddy-waf      4m30s       Normal    Scheduled                 pod/caddy-waf-5584f46f57-wkprv                Successfully assigned caddy-waf/caddy-waf-5584f46f57-wkprv to lab1-agent-1
+caddy-waf      10m         Normal    Scheduled                 pod/caddy-waf-5584f46f57-gxg6p                Successfully assigned caddy-waf/caddy-waf-5584f46f57-gxg6p to lab1-agent-1
+caddy-waf      35m         Normal    Scheduled                 pod/caddy-waf-5584f46f57-xhtvw                Successfully assigned caddy-waf/caddy-waf-5584f46f57-xhtvw to lab1-agent-1
+caddy-waf      36m         Normal    Scheduled                 pod/caddy-waf-5584f46f57-rdrl2                Successfully assigned caddy-waf/caddy-waf-5584f46f57-rdrl2 to lab1-agent-2
+caddy-waf      28m         Normal    Scheduled                 pod/caddy-waf-5584f46f57-xtkgd                Successfully assigned caddy-waf/caddy-waf-5584f46f57-xtkgd to lab1-agent-1
+caddy-waf      22m         Normal    Scheduled                 pod/caddy-waf-5584f46f57-5wk54                Successfully assigned caddy-waf/caddy-waf-5584f46f57-5wk54 to lab1-agent-1
+caddy-waf      6m6s        Normal    Scheduled                 pod/caddy-waf-5584f46f57-82f8f                Successfully assigned caddy-waf/caddy-waf-5584f46f57-82f8f to lab1-agent-1
+kube-system    18m         Normal    Scheduled                 pod/svclb-caddy-waf-131bca96-qwm9m            Successfully assigned kube-system/svclb-caddy-waf-131bca96-qwm9m to lab1-server
+caddy-waf      36m         Normal    Scheduled                 pod/caddy-waf-5584f46f57-7fg28                Successfully assigned caddy-waf/caddy-waf-5584f46f57-7fg28 to lab1-agent-1
+kube-system    58m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-c9dp8            Stopping container lb-tcp-443
+kube-system    58m         Normal    SuccessfulDelete          daemonset/svclb-caddy-waf-131bca96            Deleted pod: svclb-caddy-waf-131bca96-c9dp8
+caddy-waf      58m         Normal    AppliedDaemonSet          service/caddy-waf                             Applied LoadBalancer DaemonSet kube-system/svclb-caddy-waf-131bca96
+kube-system    58m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-c9dp8            Stopping container lb-tcp-80
+kube-system    58m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-c9dp8            Stopping container lb-udp-443
+kube-system    58m         Normal    SuccessfulCreate          daemonset/svclb-caddy-waf-131bca96            Created pod: svclb-caddy-waf-131bca96-bm4wm
+kube-system    58m         Normal    Started                   pod/svclb-caddy-waf-131bca96-bm4wm            Container started
+kube-system    58m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-bm4wm            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    58m         Normal    Started                   pod/svclb-caddy-waf-131bca96-bm4wm            Container started
+kube-system    58m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-bm4wm            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    58m         Normal    Created                   pod/svclb-caddy-waf-131bca96-bm4wm            Container created
+kube-system    58m         Normal    Started                   pod/svclb-caddy-waf-131bca96-bm4wm            Container started
+kube-system    58m         Normal    Created                   pod/svclb-caddy-waf-131bca96-bm4wm            Container created
+kube-system    58m         Normal    Created                   pod/svclb-caddy-waf-131bca96-bm4wm            Container created
+kube-system    58m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-bm4wm            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    58m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-579zk            Stopping container lb-tcp-443
+kube-system    58m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-579zk            Stopping container lb-udp-443
+kube-system    58m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-579zk            Stopping container lb-tcp-80
+kube-system    58m         Normal    SuccessfulDelete          daemonset/svclb-caddy-waf-131bca96            Deleted pod: svclb-caddy-waf-131bca96-579zk
+kube-system    57m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-kng7x            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    57m         Normal    Started                   pod/svclb-caddy-waf-131bca96-kng7x            Container started
+kube-system    57m         Normal    SuccessfulCreate          daemonset/svclb-caddy-waf-131bca96            Created pod: svclb-caddy-waf-131bca96-kng7x
+kube-system    57m         Normal    SuccessfulDelete          daemonset/svclb-caddy-waf-131bca96            Deleted pod: svclb-caddy-waf-131bca96-5cvxw
+kube-system    57m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-5cvxw            Stopping container lb-tcp-443
+kube-system    57m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-5cvxw            Stopping container lb-udp-443
+kube-system    57m         Normal    Created                   pod/svclb-caddy-waf-131bca96-kng7x            Container created
+kube-system    57m         Normal    Started                   pod/svclb-caddy-waf-131bca96-kng7x            Container started
+kube-system    57m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-kng7x            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    57m         Normal    Created                   pod/svclb-caddy-waf-131bca96-kng7x            Container created
+kube-system    57m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-5cvxw            Stopping container lb-tcp-80
+kube-system    57m         Normal    Started                   pod/svclb-caddy-waf-131bca96-kng7x            Container started
+kube-system    57m         Normal    Created                   pod/svclb-caddy-waf-131bca96-kng7x            Container created
+kube-system    57m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-kng7x            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    57m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-ftb7s            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    57m         Normal    Started                   pod/svclb-caddy-waf-131bca96-ftb7s            Container started
+kube-system    57m         Normal    Created                   pod/svclb-caddy-waf-131bca96-ftb7s            Container created
+kube-system    57m         Normal    Started                   pod/svclb-caddy-waf-131bca96-ftb7s            Container started
+kube-system    57m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-ftb7s            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    57m         Normal    Created                   pod/svclb-caddy-waf-131bca96-ftb7s            Container created
+kube-system    57m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-ftb7s            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    57m         Normal    Created                   pod/svclb-caddy-waf-131bca96-ftb7s            Container created
+kube-system    57m         Normal    SuccessfulCreate          daemonset/svclb-caddy-waf-131bca96            Created pod: svclb-caddy-waf-131bca96-ftb7s
+kube-system    57m         Normal    Started                   pod/svclb-caddy-waf-131bca96-ftb7s            Container started
+default        55m         Normal    CertificateExpirationOK   node/lab1-agent-2                             Node and Certificate Authority certificates managed by k3s are OK
+default        55m         Normal    NodeHasNoDiskPressure     node/lab1-agent-2                             Node lab1-agent-2 status is now: NodeHasNoDiskPressure
+default        55m         Normal    NodeHasSufficientMemory   node/lab1-agent-2                             Node lab1-agent-2 status is now: NodeHasSufficientMemory
+default        55m         Normal    NodeHasSufficientPID      node/lab1-agent-2                             Node lab1-agent-2 status is now: NodeHasSufficientPID
+default        55m         Warning   Rebooted                  node/lab1-agent-2                             Node lab1-agent-2 has been rebooted, boot id: 3aede818-5898-4b8a-bc87-02e0ce1d75db
+default        55m         Normal    NodeAllocatableEnforced   node/lab1-agent-2                             Updated Node Allocatable limit across pods
+default        55m         Normal    NodeReady                 node/lab1-agent-2                             Node lab1-agent-2 status is now: NodeReady
+default        55m         Normal    Starting                  node/lab1-agent-2                             Starting kubelet.
+kube-system    55m         Normal    SandboxChanged            pod/svclb-caddy-waf-131bca96-kng7x            Pod sandbox changed, it will be killed and re-created.
+sos-animales   55m         Normal    Created                   pod/sos-animales-d99f7dc57-kp6fv              Container created
+caddy-waf      55m         Normal    Created                   pod/caddy-waf-5584f46f57-4n7ht                Container created
+kube-system    55m         Normal    Created                   pod/local-path-provisioner-56c6584955-zm7xj   Container created
+kube-system    55m         Normal    Created                   pod/svclb-caddy-waf-131bca96-kng7x            Container created
+kube-system    55m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-kng7x            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    55m         Normal    Started                   pod/svclb-caddy-waf-131bca96-kng7x            Container started
+kube-system    55m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-kng7x            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    55m         Normal    Created                   pod/svclb-caddy-waf-131bca96-kng7x            Container created
+kube-system    55m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-kng7x            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    55m         Normal    Created                   pod/svclb-caddy-waf-131bca96-kng7x            Container created
+sos-animales   55m         Normal    SandboxChanged            pod/sos-animales-d99f7dc57-kp6fv              Pod sandbox changed, it will be killed and re-created.
+sos-animales   55m         Normal    Pulled                    pod/sos-animales-d99f7dc57-kp6fv              Container image "sos-animales:v1.3.1" already present on machine and can be accessed by the pod
+kube-system    55m         Normal    Started                   pod/svclb-caddy-waf-131bca96-kng7x            Container started
+kube-system    55m         Normal    Pulled                    pod/local-path-provisioner-56c6584955-zm7xj   Container image "rancher/local-path-provisioner:v0.0.37" already present on machine and can be accessed by the pod
+kube-system    55m         Normal    SandboxChanged            pod/local-path-provisioner-56c6584955-zm7xj   Pod sandbox changed, it will be killed and re-created.
+caddy-waf      55m         Normal    SandboxChanged            pod/caddy-waf-5584f46f57-4n7ht                Pod sandbox changed, it will be killed and re-created.
+caddy-waf      55m         Normal    Pulled                    pod/caddy-waf-5584f46f57-4n7ht                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      55m         Normal    Started                   pod/caddy-waf-5584f46f57-4n7ht                Container started
+kube-system    55m         Normal    Started                   pod/local-path-provisioner-56c6584955-zm7xj   Container started
+sos-animales   55m         Normal    Started                   pod/sos-animales-d99f7dc57-kp6fv              Container started
+kube-system    55m         Normal    Started                   pod/svclb-caddy-waf-131bca96-kng7x            Container started
+default        50m         Normal    CertificateExpirationOK   node/lab1-agent-2                             Node and Certificate Authority certificates managed by k3s are OK
+default        50m         Normal    NodeHasSufficientPID      node/lab1-agent-2                             Node lab1-agent-2 status is now: NodeHasSufficientPID
+default        50m         Normal    NodeHasNoDiskPressure     node/lab1-agent-2                             Node lab1-agent-2 status is now: NodeHasNoDiskPressure
+default        50m         Normal    NodeHasSufficientMemory   node/lab1-agent-2                             Node lab1-agent-2 status is now: NodeHasSufficientMemory
+default        50m         Warning   Rebooted                  node/lab1-agent-2                             Node lab1-agent-2 has been rebooted, boot id: fe2f5da6-d310-4d01-b032-a264beea8472
+default        50m         Normal    NodeReady                 node/lab1-agent-2                             Node lab1-agent-2 status is now: NodeReady
+default        50m         Normal    NodeAllocatableEnforced   node/lab1-agent-2                             Updated Node Allocatable limit across pods
+default        50m         Normal    Starting                  node/lab1-agent-2                             Starting kubelet.
+caddy-waf      50m         Normal    Pulled                    pod/caddy-waf-5584f46f57-4n7ht                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      50m         Normal    SandboxChanged            pod/caddy-waf-5584f46f57-4n7ht                Pod sandbox changed, it will be killed and re-created.
+kube-system    50m         Normal    Pulled                    pod/local-path-provisioner-56c6584955-zm7xj   Container image "rancher/local-path-provisioner:v0.0.37" already present on machine and can be accessed by the pod
+kube-system    50m         Normal    Created                   pod/local-path-provisioner-56c6584955-zm7xj   Container created
+kube-system    50m         Normal    Created                   pod/svclb-caddy-waf-131bca96-kng7x            Container created
+sos-animales   50m         Normal    SandboxChanged            pod/sos-animales-d99f7dc57-kp6fv              Pod sandbox changed, it will be killed and re-created.
+sos-animales   50m         Normal    Started                   pod/sos-animales-d99f7dc57-kp6fv              Container started
+sos-animales   50m         Normal    Pulled                    pod/sos-animales-d99f7dc57-kp6fv              Container image "sos-animales:v1.3.1" already present on machine and can be accessed by the pod
+sos-animales   50m         Normal    Created                   pod/sos-animales-d99f7dc57-kp6fv              Container created
+caddy-waf      50m         Normal    Created                   pod/caddy-waf-5584f46f57-4n7ht                Container created
+kube-system    50m         Normal    SandboxChanged            pod/local-path-provisioner-56c6584955-zm7xj   Pod sandbox changed, it will be killed and re-created.
+kube-system    50m         Normal    SandboxChanged            pod/svclb-caddy-waf-131bca96-kng7x            Pod sandbox changed, it will be killed and re-created.
+kube-system    50m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-kng7x            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    50m         Normal    Started                   pod/svclb-caddy-waf-131bca96-kng7x            Container started
+kube-system    50m         Normal    Started                   pod/svclb-caddy-waf-131bca96-kng7x            Container started
+kube-system    50m         Normal    Started                   pod/svclb-caddy-waf-131bca96-kng7x            Container started
+caddy-waf      50m         Normal    Started                   pod/caddy-waf-5584f46f57-4n7ht                Container started
+kube-system    50m         Normal    Started                   pod/local-path-provisioner-56c6584955-zm7xj   Container started
+kube-system    50m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-kng7x            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    50m         Normal    Created                   pod/svclb-caddy-waf-131bca96-kng7x            Container created
+kube-system    50m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-kng7x            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    50m         Normal    Created                   pod/svclb-caddy-waf-131bca96-kng7x            Container created
+default        46m         Normal    NodeNotReady              node/lab1-agent-2                             Node lab1-agent-2 status is now: NodeNotReady
+kube-system    46m         Warning   NodeNotReady              pod/svclb-caddy-waf-131bca96-kng7x            Node is not ready
+caddy-waf      46m         Warning   NodeNotReady              pod/caddy-waf-5584f46f57-4n7ht                Node is not ready
+kube-system    46m         Warning   NodeNotReady              pod/local-path-provisioner-56c6584955-zm7xj   Node is not ready
+sos-animales   46m         Warning   NodeNotReady              pod/sos-animales-d99f7dc57-kp6fv              Node is not ready
+default        45m         Normal    CertificateExpirationOK   node/lab1-agent-2                             Node and Certificate Authority certificates managed by k3s are OK
+default        45m         Normal    NodeHasSufficientPID      node/lab1-agent-2                             Node lab1-agent-2 status is now: NodeHasSufficientPID
+default        45m         Normal    Starting                  node/lab1-agent-2                             Starting kubelet.
+default        45m         Normal    NodeReady                 node/lab1-agent-2                             Node lab1-agent-2 status is now: NodeReady
+default        45m         Normal    NodeHasNoDiskPressure     node/lab1-agent-2                             Node lab1-agent-2 status is now: NodeHasNoDiskPressure
+default        45m         Normal    NodeHasSufficientMemory   node/lab1-agent-2                             Node lab1-agent-2 status is now: NodeHasSufficientMemory
+default        45m         Warning   Rebooted                  node/lab1-agent-2                             Node lab1-agent-2 has been rebooted, boot id: 61caf5d6-9148-4195-ba84-07e24a656572
+default        45m         Normal    NodeAllocatableEnforced   node/lab1-agent-2                             Updated Node Allocatable limit across pods
+sos-animales   45m         Normal    SandboxChanged            pod/sos-animales-d99f7dc57-kp6fv              Pod sandbox changed, it will be killed and re-created.
+sos-animales   45m         Normal    Started                   pod/sos-animales-d99f7dc57-kp6fv              Container started
+kube-system    45m         Normal    SandboxChanged            pod/svclb-caddy-waf-131bca96-kng7x            Pod sandbox changed, it will be killed and re-created.
+sos-animales   45m         Normal    Created                   pod/sos-animales-d99f7dc57-kp6fv              Container created
+sos-animales   45m         Normal    Pulled                    pod/sos-animales-d99f7dc57-kp6fv              Container image "sos-animales:v1.3.1" already present on machine and can be accessed by the pod
+kube-system    45m         Normal    SandboxChanged            pod/local-path-provisioner-56c6584955-zm7xj   Pod sandbox changed, it will be killed and re-created.
+caddy-waf      45m         Normal    SandboxChanged            pod/caddy-waf-5584f46f57-4n7ht                Pod sandbox changed, it will be killed and re-created.
+caddy-waf      45m         Normal    Pulled                    pod/caddy-waf-5584f46f57-4n7ht                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+kube-system    45m         Normal    Started                   pod/local-path-provisioner-56c6584955-zm7xj   Container started
+caddy-waf      45m         Normal    Created                   pod/caddy-waf-5584f46f57-4n7ht                Container created
+kube-system    45m         Normal    Created                   pod/local-path-provisioner-56c6584955-zm7xj   Container created
+kube-system    45m         Normal    Pulled                    pod/local-path-provisioner-56c6584955-zm7xj   Container image "rancher/local-path-provisioner:v0.0.37" already present on machine and can be accessed by the pod
+kube-system    45m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-kng7x            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    45m         Normal    Started                   pod/svclb-caddy-waf-131bca96-kng7x            Container started
+caddy-waf      45m         Normal    Started                   pod/caddy-waf-5584f46f57-4n7ht                Container started
+kube-system    45m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-kng7x            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    45m         Normal    Created                   pod/svclb-caddy-waf-131bca96-kng7x            Container created
+kube-system    45m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-kng7x            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    45m         Normal    Started                   pod/svclb-caddy-waf-131bca96-kng7x            Container started
+kube-system    45m         Normal    Created                   pod/svclb-caddy-waf-131bca96-kng7x            Container created
+kube-system    45m         Normal    Started                   pod/svclb-caddy-waf-131bca96-kng7x            Container started
+kube-system    45m         Normal    Created                   pod/svclb-caddy-waf-131bca96-kng7x            Container created
+caddy-waf      45m         Normal    TaintManagerEviction      pod/caddy-waf-5584f46f57-4n7ht                Cancelling deletion of Pod caddy-waf/caddy-waf-5584f46f57-4n7ht
+kube-system    45m         Normal    TaintManagerEviction      pod/local-path-provisioner-56c6584955-zm7xj   Cancelling deletion of Pod kube-system/local-path-provisioner-56c6584955-zm7xj
+sos-animales   45m         Normal    TaintManagerEviction      pod/sos-animales-d99f7dc57-kp6fv              Cancelling deletion of Pod sos-animales/sos-animales-d99f7dc57-kp6fv
+caddy-waf      42m         Normal    SuccessfulCreate          replicaset/caddy-waf-5bb45c6584               Created pod: caddy-waf-5bb45c6584-kzgk4
+caddy-waf      42m         Normal    ScalingReplicaSet         deployment/caddy-waf                          Scaled down replica set caddy-waf-5584f46f57 from 2 to 1
+caddy-waf      42m         Normal    Killing                   pod/caddy-waf-5584f46f57-4n7ht                Stopping container caddy-waf
+caddy-waf      42m         Normal    Started                   pod/caddy-waf-5bb45c6584-kzgk4                Container started
+caddy-waf      42m         Normal    UpdatedLoadBalancer       service/caddy-waf                             Updated LoadBalancer with new IPs: [10.77.0.11 10.77.0.12] -> [10.77.0.11]
+caddy-waf      42m         Normal    ScalingReplicaSet         deployment/caddy-waf                          Scaled up replica set caddy-waf-5bb45c6584 from 0 to 1
+caddy-waf      42m         Normal    SuccessfulDelete          replicaset/caddy-waf-5584f46f57               Deleted pod: caddy-waf-5584f46f57-4n7ht
+caddy-waf      42m         Normal    Created                   pod/caddy-waf-5bb45c6584-kzgk4                Container created
+caddy-waf      42m         Normal    Pulled                    pod/caddy-waf-5bb45c6584-kzgk4                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      42m         Normal    SuccessfulCreate          replicaset/caddy-waf-5bb45c6584               Created pod: caddy-waf-5bb45c6584-895st
+caddy-waf      42m         Normal    ScalingReplicaSet         deployment/caddy-waf                          Scaled down replica set caddy-waf-5584f46f57 from 1 to 0
+caddy-waf      42m         Normal    ScalingReplicaSet         deployment/caddy-waf                          Scaled up replica set caddy-waf-5bb45c6584 from 1 to 2
+caddy-waf      42m         Normal    Killing                   pod/caddy-waf-5584f46f57-vd7v8                Stopping container caddy-waf
+caddy-waf      42m         Normal    SuccessfulDelete          replicaset/caddy-waf-5584f46f57               Deleted pod: caddy-waf-5584f46f57-vd7v8
+caddy-waf      42m         Normal    Created                   pod/caddy-waf-5bb45c6584-895st                Container created
+caddy-waf      42m         Normal    Started                   pod/caddy-waf-5bb45c6584-895st                Container started
+caddy-waf      42m         Normal    Pulled                    pod/caddy-waf-5bb45c6584-895st                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      36m         Normal    ScalingReplicaSet         deployment/caddy-waf                          Scaled down replica set caddy-waf-5bb45c6584 from 2 to 1
+caddy-waf      36m         Normal    Killing                   pod/caddy-waf-5bb45c6584-895st                Stopping container caddy-waf
+caddy-waf      36m         Normal    Started                   pod/caddy-waf-5584f46f57-swhcd                Container started
+caddy-waf      36m         Normal    Pulled                    pod/caddy-waf-5584f46f57-swhcd                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      36m         Normal    ScalingReplicaSet         deployment/caddy-waf                          Scaled up replica set caddy-waf-5584f46f57 from 0 to 1
+caddy-waf      36m         Normal    Created                   pod/caddy-waf-5584f46f57-swhcd                Container created
+caddy-waf      36m         Normal    SuccessfulDelete          replicaset/caddy-waf-5bb45c6584               Deleted pod: caddy-waf-5bb45c6584-895st
+caddy-waf      36m         Normal    SuccessfulCreate          replicaset/caddy-waf-5584f46f57               Created pod: caddy-waf-5584f46f57-swhcd
+caddy-waf      36m         Normal    SuccessfulDelete          replicaset/caddy-waf-5bb45c6584               Deleted pod: caddy-waf-5bb45c6584-kzgk4
+caddy-waf      36m         Normal    Started                   pod/caddy-waf-5584f46f57-rdrl2                Container started
+caddy-waf      36m         Normal    Killing                   pod/caddy-waf-5bb45c6584-kzgk4                Stopping container caddy-waf
+caddy-waf      36m         Normal    ScalingReplicaSet         deployment/caddy-waf                          Scaled up replica set caddy-waf-5584f46f57 from 1 to 2
+caddy-waf      36m         Normal    Pulled                    pod/caddy-waf-5584f46f57-rdrl2                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      36m         Normal    SuccessfulCreate          replicaset/caddy-waf-5584f46f57               Created pod: caddy-waf-5584f46f57-rdrl2
+caddy-waf      36m         Normal    ScalingReplicaSet         deployment/caddy-waf                          Scaled down replica set caddy-waf-5bb45c6584 from 1 to 0
+caddy-waf      36m         Normal    Created                   pod/caddy-waf-5584f46f57-rdrl2                Container created
+caddy-waf      36m         Normal    SuccessfulCreate          replicaset/caddy-waf-5584f46f57               Created pod: caddy-waf-5584f46f57-7fg28
+caddy-waf      36m         Normal    Killing                   pod/caddy-waf-5584f46f57-swhcd                Stopping container caddy-waf
+caddy-waf      36m         Normal    Started                   pod/caddy-waf-5584f46f57-7fg28                Container started
+caddy-waf      36m         Normal    Pulled                    pod/caddy-waf-5584f46f57-7fg28                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      36m         Normal    Created                   pod/caddy-waf-5584f46f57-7fg28                Container created
+caddy-waf      35m         Normal    Killing                   pod/caddy-waf-5584f46f57-7fg28                Stopping container caddy-waf
+caddy-waf      35m         Normal    SuccessfulCreate          replicaset/caddy-waf-5584f46f57               Created pod: caddy-waf-5584f46f57-xhtvw
+caddy-waf      35m         Normal    Created                   pod/caddy-waf-5584f46f57-xhtvw                Container created
+caddy-waf      35m         Normal    Started                   pod/caddy-waf-5584f46f57-xhtvw                Container started
+caddy-waf      35m         Normal    Pulled                    pod/caddy-waf-5584f46f57-xhtvw                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      30m         Normal    Killing                   pod/caddy-waf-5584f46f57-xhtvw                Stopping container caddy-waf
+caddy-waf      30m         Normal    SuccessfulCreate          replicaset/caddy-waf-5584f46f57               Created pod: caddy-waf-5584f46f57-tw2pg
+caddy-waf      30m         Normal    Pulled                    pod/caddy-waf-5584f46f57-tw2pg                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      30m         Normal    Created                   pod/caddy-waf-5584f46f57-tw2pg                Container created
+caddy-waf      30m         Normal    Started                   pod/caddy-waf-5584f46f57-tw2pg                Container started
+caddy-waf      28m         Normal    Killing                   pod/caddy-waf-5584f46f57-tw2pg                Stopping container caddy-waf
+caddy-waf      28m         Normal    Pulled                    pod/caddy-waf-5584f46f57-xtkgd                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      28m         Normal    Created                   pod/caddy-waf-5584f46f57-xtkgd                Container created
+caddy-waf      28m         Normal    Started                   pod/caddy-waf-5584f46f57-xtkgd                Container started
+caddy-waf      28m         Normal    SuccessfulCreate          replicaset/caddy-waf-5584f46f57               Created pod: caddy-waf-5584f46f57-xtkgd
+caddy-waf      24m         Normal    Started                   pod/caddy-waf-5584f46f57-jqtxf                Container started
+caddy-waf      24m         Normal    SuccessfulCreate          replicaset/caddy-waf-5584f46f57               Created pod: caddy-waf-5584f46f57-jqtxf
+caddy-waf      24m         Normal    Created                   pod/caddy-waf-5584f46f57-jqtxf                Container created
+caddy-waf      24m         Normal    Pulled                    pod/caddy-waf-5584f46f57-jqtxf                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      24m         Normal    Killing                   pod/caddy-waf-5584f46f57-xtkgd                Stopping container caddy-waf
+caddy-waf      22m         Normal    SuccessfulCreate          replicaset/caddy-waf-5584f46f57               Created pod: caddy-waf-5584f46f57-5wk54
+caddy-waf      22m         Normal    Killing                   pod/caddy-waf-5584f46f57-jqtxf                Stopping container caddy-waf
+caddy-waf      22m         Normal    UpdatedLoadBalancer       service/caddy-waf                             Updated LoadBalancer with new IPs: [10.77.0.11 10.77.0.12] -> [10.77.0.12]
+caddy-waf      22m         Normal    Created                   pod/caddy-waf-5584f46f57-5wk54                Container created
+caddy-waf      22m         Normal    Pulled                    pod/caddy-waf-5584f46f57-5wk54                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      22m         Normal    Started                   pod/caddy-waf-5584f46f57-5wk54                Container started
+kube-system    18m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-kng7x            Stopping container lb-udp-443
+kube-system    18m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-kng7x            Stopping container lb-tcp-443
+kube-system    18m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-kng7x            Stopping container lb-tcp-80
+kube-system    18m         Normal    SuccessfulDelete          daemonset/svclb-caddy-waf-131bca96            Deleted pod: svclb-caddy-waf-131bca96-kng7x
+kube-system    18m         Normal    SuccessfulCreate          daemonset/svclb-caddy-waf-131bca96            Created pod: svclb-caddy-waf-131bca96-6d9dl
+caddy-waf      18m         Normal    EnsuringLoadBalancer      service/caddy-waf                             Ensuring load balancer
+kube-system    18m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-ftb7s            Stopping container lb-udp-443
+kube-system    18m         Normal    Started                   pod/svclb-caddy-waf-131bca96-6d9dl            Container started
+caddy-waf      18m         Normal    Created                   pod/caddy-waf-5584f46f57-t7lw4                Container created
+caddy-waf      18m         Normal    Started                   pod/caddy-waf-5584f46f57-t7lw4                Container started
+caddy-waf      18m         Normal    SuccessfulCreate          replicaset/caddy-waf-5584f46f57               Created pod: caddy-waf-5584f46f57-t7lw4
+kube-system    18m         Normal    SuccessfulDelete          daemonset/svclb-caddy-waf-131bca96            Deleted pod: svclb-caddy-waf-131bca96-ftb7s
+caddy-waf      18m         Normal    Pulled                    pod/caddy-waf-5584f46f57-t7lw4                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+kube-system    18m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-6d9dl            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    18m         Normal    Created                   pod/svclb-caddy-waf-131bca96-6d9dl            Container created
+kube-system    18m         Normal    Started                   pod/svclb-caddy-waf-131bca96-6d9dl            Container started
+kube-system    18m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-6d9dl            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    18m         Normal    Created                   pod/svclb-caddy-waf-131bca96-6d9dl            Container created
+caddy-waf      18m         Normal    Killing                   pod/caddy-waf-5584f46f57-5wk54                Stopping container caddy-waf
+kube-system    18m         Normal    Started                   pod/svclb-caddy-waf-131bca96-6d9dl            Container started
+kube-system    18m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-6d9dl            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    18m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-ftb7s            Stopping container lb-tcp-443
+kube-system    18m         Normal    Created                   pod/svclb-caddy-waf-131bca96-6d9dl            Container created
+kube-system    18m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-ftb7s            Stopping container lb-tcp-80
+kube-system    18m         Normal    Started                   pod/svclb-caddy-waf-131bca96-5h2v5            Container started
+kube-system    18m         Normal    SuccessfulCreate          daemonset/svclb-caddy-waf-131bca96            Created pod: svclb-caddy-waf-131bca96-5h2v5
+kube-system    18m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-5h2v5            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    18m         Normal    Created                   pod/svclb-caddy-waf-131bca96-5h2v5            Container created
+kube-system    18m         Normal    Started                   pod/svclb-caddy-waf-131bca96-5h2v5            Container started
+kube-system    18m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-bm4wm            Stopping container lb-tcp-443
+kube-system    18m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-bm4wm            Stopping container lb-udp-443
+kube-system    18m         Normal    Killing                   pod/svclb-caddy-waf-131bca96-bm4wm            Stopping container lb-tcp-80
+kube-system    18m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-5h2v5            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    18m         Normal    Created                   pod/svclb-caddy-waf-131bca96-5h2v5            Container created
+kube-system    18m         Normal    Started                   pod/svclb-caddy-waf-131bca96-5h2v5            Container started
+kube-system    18m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-5h2v5            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    18m         Normal    Created                   pod/svclb-caddy-waf-131bca96-5h2v5            Container created
+kube-system    18m         Normal    SuccessfulDelete          daemonset/svclb-caddy-waf-131bca96            Deleted pod: svclb-caddy-waf-131bca96-bm4wm
+kube-system    18m         Normal    Created                   pod/svclb-caddy-waf-131bca96-qwm9m            Container created
+kube-system    18m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-qwm9m            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    18m         Normal    Started                   pod/svclb-caddy-waf-131bca96-qwm9m            Container started
+kube-system    18m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-qwm9m            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    18m         Normal    Created                   pod/svclb-caddy-waf-131bca96-qwm9m            Container created
+kube-system    18m         Normal    Started                   pod/svclb-caddy-waf-131bca96-qwm9m            Container started
+kube-system    18m         Normal    Created                   pod/svclb-caddy-waf-131bca96-qwm9m            Container created
+kube-system    18m         Normal    Pulled                    pod/svclb-caddy-waf-131bca96-qwm9m            Container image "rancher/klipper-lb:v0.4.18" already present on machine and can be accessed by the pod
+kube-system    18m         Normal    SuccessfulCreate          daemonset/svclb-caddy-waf-131bca96            Created pod: svclb-caddy-waf-131bca96-qwm9m
+kube-system    18m         Normal    Started                   pod/svclb-caddy-waf-131bca96-qwm9m            Container started
+caddy-waf      16m         Normal    Started                   pod/caddy-waf-5584f46f57-v4wt8                Container started
+caddy-waf      16m         Normal    Pulled                    pod/caddy-waf-5584f46f57-v4wt8                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      16m         Normal    Killing                   pod/caddy-waf-5584f46f57-t7lw4                Stopping container caddy-waf
+caddy-waf      16m         Normal    Created                   pod/caddy-waf-5584f46f57-v4wt8                Container created
+caddy-waf      12m         Normal    Pulled                    pod/caddy-waf-5584f46f57-49jzp                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      12m         Normal    Created                   pod/caddy-waf-5584f46f57-49jzp                Container created
+caddy-waf      12m         Normal    Started                   pod/caddy-waf-5584f46f57-49jzp                Container started
+caddy-waf      12m         Normal    Killing                   pod/caddy-waf-5584f46f57-v4wt8                Stopping container caddy-waf
+caddy-waf      10m         Normal    Killing                   pod/caddy-waf-5584f46f57-49jzp                Stopping container caddy-waf
+caddy-waf      10m         Normal    Created                   pod/caddy-waf-5584f46f57-gxg6p                Container created
+caddy-waf      10m         Normal    Started                   pod/caddy-waf-5584f46f57-gxg6p                Container started
+caddy-waf      10m         Normal    Pulled                    pod/caddy-waf-5584f46f57-gxg6p                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      6m7s        Normal    UpdatedLoadBalancer       service/caddy-waf                             Updated LoadBalancer with new IPs: [10.77.0.10 10.77.0.11 10.77.0.12] -> [10.77.0.10 10.77.0.11 10.77.0.12]
+caddy-waf      6m7s        Normal    Killing                   pod/caddy-waf-5584f46f57-gxg6p                Stopping container caddy-waf
+caddy-waf      6m6s        Normal    Pulled                    pod/caddy-waf-5584f46f57-82f8f                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      6m6s        Normal    Created                   pod/caddy-waf-5584f46f57-82f8f                Container created
+caddy-waf      6m6s        Normal    Started                   pod/caddy-waf-5584f46f57-82f8f                Container started
+caddy-waf      4m30s       Normal    Started                   pod/caddy-waf-5584f46f57-wkprv                Container started
+caddy-waf      4m30s       Normal    Killing                   pod/caddy-waf-5584f46f57-82f8f                Stopping container caddy-waf
+caddy-waf      4m30s       Normal    Created                   pod/caddy-waf-5584f46f57-wkprv                Container created
+caddy-waf      4m30s       Normal    Pulled                    pod/caddy-waf-5584f46f57-wkprv                Container image "ghcr.io/developmi/caddy-waf:v3.8.0@sha256:43bbf8f9e5251ddc53197ff09e596042b2d20d313436ccc371c6cce920d7e9e0" already present on machine and can be accessed by the pod
+caddy-waf      4m30s       Normal    SuccessfulCreate          replicaset/caddy-waf-5584f46f57               (combined from similar events): Created pod: caddy-waf-5584f46f57-wkprv

@@ -1,0 +1,20 @@
+{
+  "caddy-waf": {
+    "pods": 2,
+    "cpu_total_avg_mcpu": 18.03,
+    "mem_total_avg_mib": 126.72,
+    "mem_total_peak_mib": 126.89,
+    "cfs_periods_delta": 3087,
+    "cfs_throttled_delta": 0,
+    "throttle_pct": 0.0
+  },
+  "sos-animales": {
+    "pods": 2,
+    "cpu_total_avg_mcpu": 28.12,
+    "mem_total_avg_mib": 165.0,
+    "mem_total_peak_mib": 165.16,
+    "cfs_periods_delta": 3867,
+    "cfs_throttled_delta": 0,
+    "throttle_pct": 0.0
+  }
+}

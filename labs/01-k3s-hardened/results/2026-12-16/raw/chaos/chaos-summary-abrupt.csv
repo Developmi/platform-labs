@@ -1,0 +1,4 @@
+experiment,failed_med,err_s_med,rec_s_med,peak_p95_med_ms,peak_p99_med_ms,peak_max_med_ms,runs_failed,runs_rec_s
+exp1b_kill9_local,14,2,5,84.43,100.56,106.31,14|16|13,4|5|5
+exp2b_kill9_cluster,3,1,4,142.11,163.89,169.33,4|3|0,4|5|4
+exp3b_destroy_agent2_120s,1,1,141,107.11,48009.13,60000.17,1|0|1,141|143|141

@@ -1,0 +1,75 @@
+---
+# Lab 01 group_vars — matches required variables from vendor/hardened/inventory/group_vars/all/main.yml
+os_firewall_backend: "nftables"
+hardening_profile: "server"
+
+admin_cidr: "10.77.0.1/32"
+ssh_allowed_sources: "10.77.0.1/32"
+allowed_ports: []
+bootstrap_mode: false
+
+l2_security_enabled: true
+l2_user_hardening_enabled: true
+l2_tailscale_enabled: false
+l2_crowdsec_enabled: false
+l2_compliance_enabled: false
+l2_lynis_enabled: false
+user_hardening_users: []
+ssh_public_keys:
+  dev_admin: "{{ lookup('file', '~/.ssh/id_ed25519.pub') }}"
+  automation: "{{ lookup('file', '~/.ssh/id_ed25519.pub') }}"
+  breakglass: "{{ lookup('file', '~/.ssh/id_ed25519.pub') }}"
+
+fail2ban_bantime: 3600
+fail2ban_maxretry: 3
+
+net_core_rmem_max: 25000000
+net_core_rmem_default: 25000000
+net_ipv4_tcp_syncookies: 1
+kernel_randomize_va_space: 2
+net_ipv4_conf_all_rp_filter: 1
+net_ipv4_conf_default_rp_filter: 1
+net_ipv4_icmp_echo_ignore_broadcasts: 1
+net_ipv4_icmp_ignore_bogus_error_responses: 1
+net_ipv4_conf_all_accept_redirects: 0
+net_ipv6_conf_all_accept_redirects: 0
+net_ipv4_conf_all_send_redirects: 0
+net_ipv4_conf_all_accept_source_route: 0
+net_ipv6_conf_all_accept_source_route: 0
+kernel_kptr_restrict: 2
+kernel_dmesg_restrict: 1
+net_ipv6_conf_all_use_tempaddr: 2
+net_ipv6_conf_default_use_tempaddr: 2
+
+ssh_ciphers: "chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr"
+ssh_macs: "hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512,hmac-sha2-256"
+# yamllint disable-line rule:line-length
+ssh_kex_algorithms: "sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group-exchange-sha256"
+
+auditd_rules_file_mode: "0640"
+file_mode_default: "0644"
+app_data_dir_mode: "0755"
+dir_mode_default: "0755"
+file_mode_sensitive: "0600"
+file_mode_exec: "0755"
+
+systemd_nofile_soft: 65536
+systemd_nofile_hard: 65536
+systemd_nproc_soft: 65536
+systemd_nproc_hard: 65536
+
+apt_force_cleanup: false
+proc_readers_group: "proc_readers"
+app_base_dir: "/srv/app"
+
+nftables_extra_input_rules:
+  - "ip saddr 10.77.0.0/24 tcp dport { 6443, 10250 } accept"
+  - "ip saddr 10.77.0.0/24 udp dport 51820 accept"
+  - "ip saddr 10.42.0.0/16 accept"
+
+# Kubelet OOM & resource reservations (Etapa 0)
+k3s_system_reserved_cpu: "100m"
+k3s_system_reserved_memory: "256Mi"
+k3s_kube_reserved_cpu: "100m"
+k3s_kube_reserved_memory: "256Mi"
+k3s_eviction_hard_memory: "memory.available<200Mi"

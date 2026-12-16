@@ -1,0 +1,20 @@
+=== Date UTC ===
+2026-12-16T14:26:28Z
+=== kubectl get nodes -o wide ===
+NAME           STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                         KERNEL-VERSION                 CONTAINER-RUNTIME
+lab1-agent-1   Ready    <none>          15h   v1.37.3+k3s1   10.77.0.11    <none>        Debian GNU/Linux 12 (bookworm)   6.1.0-58-cloud-amd64 (amd64)   containerd://2.3.7-k3s1
+lab1-agent-2   Ready    <none>          15h   v1.37.3+k3s1   10.77.0.12    <none>        Debian GNU/Linux 12 (bookworm)   6.1.0-58-cloud-amd64 (amd64)   containerd://2.3.7-k3s1
+lab1-server    Ready    control-plane   15h   v1.37.3+k3s1   10.77.0.10    <none>        Debian GNU/Linux 12 (bookworm)   6.1.0-58-cloud-amd64 (amd64)   containerd://2.3.7-k3s1
+=== node free -m (SSH) ===
+--- lab1-server (10.77.0.10) ---
+               total        used        free      shared  buff/cache   available
+Mem:            2919        1164         434          20        1597        1755
+Swap:              0           0           0
+--- lab1-agent-1 (10.77.0.11) ---
+               total        used        free      shared  buff/cache   available
+Mem:            2480         691         168           1        1808        1789
+Swap:              0           0           0
+--- lab1-agent-2 (10.77.0.12) ---
+               total        used        free      shared  buff/cache   available
+Mem:            2480         591        1471           1         565        1889
+Swap:              0           0           0

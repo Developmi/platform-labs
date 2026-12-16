@@ -1,0 +1,4 @@
+experiment,failed_requests_median,error_seconds_median,recovery_seconds_median,runs_failed,runs_err_s,runs_rec_s
+exp1_pod_delete_local,0,0,1,0|0|0,0|0|0,1|1|1
+exp2_pod_delete_cluster,0,0,0,0|0|0,0|0|0,0|0|3
+exp3_destroy_agent2,0,0,47,0|0|0,0|0|0,47|47|46

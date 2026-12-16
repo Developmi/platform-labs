@@ -1,0 +1,32 @@
+=== EndpointSlices @ +30s (NotReady at +not_reacheds) ===
+--- ns=caddy-waf ---
+{"slice":"caddy-waf-74pbq","endpoints":[{"ip":"10.42.1.56","node":"lab1-agent-2","ready":true,"serving":true,"terminating":false},{"ip":"10.42.3.44","node":"lab1-agent-1","ready":true,"serving":true,"terminating":false}]}
+{"slice":"caddy-waf-metrics-k9lp9","endpoints":[{"ip":"10.42.1.56","node":"lab1-agent-2","ready":true,"serving":true,"terminating":false},{"ip":"10.42.3.44","node":"lab1-agent-1","ready":true,"serving":true,"terminating":false}]}
+--- ns=sos-animales ---
+{"slice":"postgres-nq4qh","endpoints":[{"ip":"10.42.0.6","node":"lab1-server","ready":true,"serving":true,"terminating":false}]}
+{"slice":"sos-animales-77rm8","endpoints":[{"ip":"10.42.3.6","node":"lab1-agent-1","ready":true,"serving":true,"terminating":false},{"ip":"10.42.1.51","node":"lab1-agent-2","ready":true,"serving":true,"terminating":false}]}
+{"slice":"valkey-wlzd2","endpoints":[{"ip":"10.42.0.4","node":"lab1-server","ready":true,"serving":true,"terminating":false}]}
+=== EndpointSlices @ +60s (NotReady at +50s) ===
+--- ns=caddy-waf ---
+{"slice":"caddy-waf-74pbq","endpoints":[{"ip":"10.42.1.56","node":"lab1-agent-2","ready":false,"serving":false,"terminating":false},{"ip":"10.42.3.44","node":"lab1-agent-1","ready":true,"serving":true,"terminating":false}]}
+{"slice":"caddy-waf-metrics-k9lp9","endpoints":[{"ip":"10.42.1.56","node":"lab1-agent-2","ready":false,"serving":false,"terminating":false},{"ip":"10.42.3.44","node":"lab1-agent-1","ready":true,"serving":true,"terminating":false}]}
+--- ns=sos-animales ---
+{"slice":"postgres-nq4qh","endpoints":[{"ip":"10.42.0.6","node":"lab1-server","ready":true,"serving":true,"terminating":false}]}
+{"slice":"sos-animales-77rm8","endpoints":[{"ip":"10.42.3.6","node":"lab1-agent-1","ready":true,"serving":true,"terminating":false},{"ip":"10.42.1.51","node":"lab1-agent-2","ready":false,"serving":false,"terminating":false}]}
+{"slice":"valkey-wlzd2","endpoints":[{"ip":"10.42.0.4","node":"lab1-server","ready":true,"serving":true,"terminating":false}]}
+=== EndpointSlices @ +90s (NotReady at +50s) ===
+--- ns=caddy-waf ---
+{"slice":"caddy-waf-74pbq","endpoints":[{"ip":"10.42.1.56","node":"lab1-agent-2","ready":false,"serving":false,"terminating":false},{"ip":"10.42.3.44","node":"lab1-agent-1","ready":true,"serving":true,"terminating":false}]}
+{"slice":"caddy-waf-metrics-k9lp9","endpoints":[{"ip":"10.42.1.56","node":"lab1-agent-2","ready":false,"serving":false,"terminating":false},{"ip":"10.42.3.44","node":"lab1-agent-1","ready":true,"serving":true,"terminating":false}]}
+--- ns=sos-animales ---
+{"slice":"postgres-nq4qh","endpoints":[{"ip":"10.42.0.6","node":"lab1-server","ready":true,"serving":true,"terminating":false}]}
+{"slice":"sos-animales-77rm8","endpoints":[{"ip":"10.42.3.6","node":"lab1-agent-1","ready":true,"serving":true,"terminating":false},{"ip":"10.42.1.51","node":"lab1-agent-2","ready":false,"serving":false,"terminating":false}]}
+{"slice":"valkey-wlzd2","endpoints":[{"ip":"10.42.0.4","node":"lab1-server","ready":true,"serving":true,"terminating":false}]}
+=== EndpointSlices @ +120s (NotReady at +50s) ===
+--- ns=caddy-waf ---
+{"slice":"caddy-waf-74pbq","endpoints":[{"ip":"10.42.1.56","node":"lab1-agent-2","ready":false,"serving":false,"terminating":false},{"ip":"10.42.3.44","node":"lab1-agent-1","ready":true,"serving":true,"terminating":false}]}
+{"slice":"caddy-waf-metrics-k9lp9","endpoints":[{"ip":"10.42.1.56","node":"lab1-agent-2","ready":false,"serving":false,"terminating":false},{"ip":"10.42.3.44","node":"lab1-agent-1","ready":true,"serving":true,"terminating":false}]}
+--- ns=sos-animales ---
+{"slice":"postgres-nq4qh","endpoints":[{"ip":"10.42.0.6","node":"lab1-server","ready":true,"serving":true,"terminating":false}]}
+{"slice":"sos-animales-77rm8","endpoints":[{"ip":"10.42.3.6","node":"lab1-agent-1","ready":true,"serving":true,"terminating":false},{"ip":"10.42.1.51","node":"lab1-agent-2","ready":false,"serving":false,"terminating":false}]}
+{"slice":"valkey-wlzd2","endpoints":[{"ip":"10.42.0.4","node":"lab1-server","ready":true,"serving":true,"terminating":false}]}

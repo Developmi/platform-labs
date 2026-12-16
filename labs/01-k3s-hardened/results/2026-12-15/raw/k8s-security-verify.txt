@@ -1,0 +1,18 @@
+=== Namespace PSA Labels ===
+caddy-waf	{"pod-security.kubernetes.io/audit":"restricted","pod-security.kubernetes.io/enforce":"restricted","pod-security.kubernetes.io/warn":"restricted"}
+sos-animales	{"pod-security.kubernetes.io/audit":"restricted","pod-security.kubernetes.io/audit-version":"latest","pod-security.kubernetes.io/enforce":"restricted","pod-security.kubernetes.io/enforce-version":"latest","pod-security.kubernetes.io/warn":"restricted","pod-security.kubernetes.io/warn-version":"latest"}
+=== NetworkPolicies ===
+NAME                                  POD-SELECTOR                       AGE
+allow-caddy-waf-egress                app.kubernetes.io/name=caddy-waf   18m
+allow-caddy-waf-egress-sos-animales   app.kubernetes.io/name=caddy-waf   18m
+allow-caddy-waf-ingress               app.kubernetes.io/name=caddy-waf   18m
+default-deny-all                      <none>                             18m
+NAME                         POD-SELECTOR                          AGE
+allow-app-egress-to-data     app.kubernetes.io/name=sos-animales   23m
+allow-app-ingress-from-waf   app.kubernetes.io/name=sos-animales   23m
+allow-dns-egress             <none>                                23m
+allow-postgres-ingress       app.kubernetes.io/name=postgres       23m
+allow-valkey-ingress         app.kubernetes.io/name=valkey         23m
+default-deny-all             <none>                                23m
+=== Privileged or hostNetwork pods outside kube-system ===
+NONE

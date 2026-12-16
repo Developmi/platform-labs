@@ -1,0 +1,39 @@
+---
+- name: Configure k3s CIS sysctl and br_netfilter
+  hosts: k3s_cluster
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Persist br_netfilter module load
+      ansible.builtin.copy:
+        dest: /etc/modules-load.d/k3s.conf
+        content: "br_netfilter\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Load br_netfilter kernel module
+      ansible.builtin.command: modprobe br_netfilter
+      register: modprobe_result
+      changed_when: false
+
+    - name: Write /etc/sysctl.d/90-k3s-cis.conf
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/90-k3s-cis.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          # K3s CIS Hardening Guide (https://docs.k3s.io/security/hardening-guide)
+          vm.panic_on_oom=0
+          vm.overcommit_memory=1
+          kernel.panic=10
+          kernel.panic_on_oops=1
+          net.ipv4.ip_forward=1
+      notify: Reload k3s CIS sysctl
+
+  handlers:
+    - name: Reload k3s CIS sysctl
+      ansible.builtin.command: sysctl -p /etc/sysctl.d/90-k3s-cis.conf
+      changed_when: true
