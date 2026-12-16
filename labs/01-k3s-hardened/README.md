@@ -2,6 +2,17 @@
 
 Benchmark and chaos evaluation of a hardened 3-node k3s cluster (`nftables` + Flannel `wireguard-native`) fronting `sos-animales` with `caddy-waf` (Coraza CRS), running locally on KVM/libvirt.
 
+## Question
+
+What is the CPU/latency cost and resilience under failure of running a CRS-backed WAF ingress on a CIS-hardened k3s cluster on small local hardware?
+
+## Key findings
+
+- **k3s ships solid defaults**: CIS hardening moves `lab1-server` from `63/2` to `75/1` (`PASS/FAIL`) — see [CIS Hardening & `kube-bench`](#cis-hardening--kube-bench-k3s-cis-111).
+- **Response-body inspection is ~93% of WAF CPU cost**: `~21` vs `~1.7 CPU-ms/req` (`SecResponseBodyAccess On` vs `Off`), and `DetectionOnly` costs the same as `On` — see [Benchmark](#benchmark-k6-1-min-warmup--5-min-measured-median-of-3-runs).
+- **`Local` preserves client IP (`10.77.0.1`) at higher abrupt-failure cost**: `14` vs `3` failed requests on `kill -9` (`Local` vs `Cluster`) — see [Chaos Under Load](#chaos-under-load-scenario-c--20-rps-300-s-median-of-3-runs).
+- **Reproducible bring-up from zero**: `8.9 min` (`534 s`) from `make up` to `make verify` with zero manual intervention — see [Reproduce, Bring-up Time & Cost](#reproduce-bring-up-time--cost).
+
 ## Topology & Environment
 
 | VM | vCPU | RAM | Disk | Role | Idle RAM (`used / total MiB`) |
@@ -26,6 +37,23 @@ Benchmark and chaos evaluation of a hardened 3-node k3s cluster (`nftables` + Fl
 | PostgreSQL / Valkey | `postgres:17-alpine@sha256:69bacad2...` / `valkey/valkey:8-alpine@sha256:bed06242...` |
 | OpenTofu / libvirt provider | `1.13.11` / `dmacvicar/libvirt 0.9.9` |
 | k6 / kubectl | `2.4.0` / `1.37.4` |
+
+---
+
+## Host hardening (`Developmi/hardened` `v8.1.0`)
+
+Applied `playbooks/l1/baseline.yml` + `playbooks/l2/hardening.yml` (`l2_tailscale_enabled=false`, **no** `lockdown.yml`) with `nftables_extra_input_rules`:
+
+- **All nodes** (`ansible/group_vars/all.yml`):
+  - `ip saddr 10.77.0.0/24 tcp dport { 6443, 10250 } accept` — k3s API server (`6443`) and kubelet (`10250`) within `lab1net`.
+  - `ip saddr 10.77.0.0/24 udp dport 51820 accept` — Flannel `wireguard-native` VXLAN/WireGuard overlay between cluster nodes.
+  - `ip saddr 10.42.0.0/16 accept` — pod CIDR traffic toward host services / kube-dns.
+- **Agents only** (`ansible/group_vars/k3s_agents.yml`, in addition to the rules above):
+  - `tcp dport { 80, 443 } accept` — HTTP/HTTPS ingress to `caddy-waf` via ServiceLB.
+  - `udp dport 443 accept` — HTTP/3 (QUIC) ingress on agents.
+
+- **Idempotency & `rp_filter`**: Re-running L2 with k3s running produces `changed=0` across all 3 nodes with all nodes `Ready` and kube-proxy/Flannel nftables rules intact. `rp_filter=1` works with Flannel `wireguard-native` without changes.
+- **Known issue**: `L1` baseline reports `changed=1` on every run due to `apt_refresh` (pending fix in `Developmi/hardened`).
 
 ---
 
@@ -78,6 +106,7 @@ Scenarios: **A** direct `NodePort` (`externalTrafficPolicy: Cluster`), **B** `ca
 | C-attack | high (30) | 30.0 | 29.34 | 68.46 | 93.79 | 0.0 | 19.86 | 0.16 | 67.74 |
 
 - **Why B/C have a ~47 ms `p95` floor even at 10 RPS**: Coraza inspects the ~27.5 KB HTML response of `GET /` (`SecResponseBodyAccess On`), consuming `20.6–21.7 CPU-ms/req`. Disabling response-body inspection (`C'`) drops WAF cost to `1.29–1.86 CPU-ms/req` and `p95` to `6.55–7.14 ms` (reaching `200 RPS` with `0%` throttling vs `4.27 ms` in `A`).
+- **Capacity knees**: Scenario **A** knees between `300` and `400 RPS` (app CPU limit `2×500m`), while Scenario **C** knees at `~30 RPS` per WAF pod (`1 CPU` limit) — raw data in [calibrate-A.csv](results/2026-12-15/raw/bench/calibrate-A.csv), [calibrate-C.csv](results/2026-12-15/raw/bench/calibrate-C.csv), [diag-C-ramp.csv](results/2026-12-15/raw/bench/diag-C-ramp.csv), and [diag-variants.csv](results/2026-12-15/raw/bench/diag-variants.csv).
 - **`C-attack`**: `100%` of malicious requests blocked with `benign_403=0`. Because payloads come from `go-ftw` CRS rules (`941`/`942`), this proves blocking holds under load without false positives on legitimate traffic; it does **not** measure detection coverage against novel attacks.
 
 ---
@@ -107,8 +136,14 @@ Scenarios: **A** direct `NodePort` (`externalTrafficPolicy: Cluster`), **B** `ca
 - **Single-replica stateful/DNS components**: PostgreSQL, Valkey, and `coredns` (`lab1-agent-1`) run with 1 replica.
 - **Lab HTTP & benchmark overlay**: TLS is out of scope; the benchmark overlay disables rate limiting (`k8s/caddy-waf-bench`).
 - **Shared host hardware**: `k6` and the 3 KVM VMs run on the same machine; latencies are valid for relative comparison, not absolute production SLAs.
+- **Host RAM headroom**: Minimum observed host `MemAvailable` was `1568 MiB` against the watchdog abort threshold of `1024 MiB`; on hosts with less than `14 GiB` RAM, lower the VM RAM allocations in `infra/local/variables.tf`.
 
 ---
+
+## Prerequisites
+
+- Linux host with `/dev/kvm`, `libvirt` (`qemu:///system`, user in `libvirt` group), SSH ed25519 key, and `MemAvailable` ≥ sum of VM RAM (`8192 MiB`) + `3 GiB` host reserve (`11264 MiB`).
+- **Docker** (optional; used to build `sos-animales` locally): if active with `FORWARD=DROP`, `preflight.sh` checks `DOCKER-USER` and prints the two `iptables -I DOCKER-USER` rules for `lab1br0` to apply manually (not persistent across reboots).
 
 ## Reproduce, Bring-up Time & Cost
 
