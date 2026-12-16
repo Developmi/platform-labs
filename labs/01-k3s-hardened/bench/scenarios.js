@@ -10,6 +10,7 @@ const ATTACK_RATE = parseFloat(__ENV.ATTACK_RATE || '0');
 
 const attackTotal = new Counter('attack_requests_total');
 const attackBlocked = new Counter('attack_requests_blocked_403');
+const benign403 = new Counter('benign_requests_403');
 const benignErrorRate = new Rate('benign_error_rate');
 
 // Three real read-only GET endpoints of SOS Animales with fixed weights:
@@ -56,6 +57,9 @@ export default function () {
 
   const path = pickBenignPath();
   const res = http.get(`${TARGET_URL}${path}`, { tags: { traffic: 'benign' } });
+  if (res.status === 403) {
+    benign403.add(1);
+  }
   const ok = check(res, { 'status is 200': (r) => r.status === 200 });
   benignErrorRate.add(!ok);
 }

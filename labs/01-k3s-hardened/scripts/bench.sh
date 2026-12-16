@@ -263,14 +263,16 @@ if [[ -z "${LEVEL_LOW_RPS:-}" || -z "${LEVEL_MED_RPS:-}" || -z "${LEVEL_HIGH_RPS
 fi
 
 REPS="${BENCH_REPS:-3}"
+EXTRA_RPS="${EXTRA_HIGH_RPS:-200}"
 
-# Scenario A: direct to app (NodePort Cluster)
+# Scenario A: direct to app (NodePort Cluster) across low/med/high + 200 RPS extra
 open_nodeport_a
-for level in low med high; do
+for level in low med high extra; do
     case "$level" in
     low) rps="$LEVEL_LOW_RPS" ;;
     med) rps="$LEVEL_MED_RPS" ;;
     high) rps="$LEVEL_HIGH_RPS" ;;
+    extra) rps="$EXTRA_RPS" ;;
     esac
     for rep in $(seq 1 "$REPS"); do
         run_k6_measured "A-${level}-r${rep}" "http://${AGENT1_IP}:${NODEPORT}" "$rps" "0"
@@ -291,7 +293,7 @@ for level in low med high; do
     done
 done
 
-# Scenario C: caddy-waf SecRuleEngine On (no rate limit) + C-attack (5% malicious)
+# Scenario C & C-attack: caddy-waf SecRuleEngine On (no rate limit)
 apply_waf_overlay "caddy-waf-bench"
 for level in low med high; do
     case "$level" in
@@ -305,6 +307,96 @@ for level in low med high; do
     done
 done
 
+# Scenario C': caddy-waf SecRuleEngine On + SecResponseBodyAccess Off (no rate limit) across low/med/high + 200 RPS extra
+apply_waf_overlay "caddy-waf-bench-noresp"
+for level in low med high extra; do
+    case "$level" in
+    low) rps="$LEVEL_LOW_RPS" ;;
+    med) rps="$LEVEL_MED_RPS" ;;
+    high) rps="$LEVEL_HIGH_RPS" ;;
+    extra) rps="$EXTRA_RPS" ;;
+    esac
+    for rep in $(seq 1 "$REPS"); do
+        run_k6_measured "C-prime-${level}-r${rep}" "http://${AGENT1_IP}" "$rps" "0"
+    done
+done
+
 # Restore production lab caddy-waf overlay (with rate limiting)
 apply_waf_overlay "caddy-waf"
+
+# Compute medians across repetitions into raw/bench/bench-summary.csv
+"$ROOT_DIR/tools/bin/uv" run --locked python3 - "$BENCH_DIR" "$REPS" "$LEVEL_LOW_RPS" "$LEVEL_MED_RPS" "$LEVEL_HIGH_RPS" "$EXTRA_RPS" <<'PYEOF'
+import csv, json, os, statistics, sys
+
+bench_dir, reps, low, med, high, extra = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]), int(sys.argv[6])
+level_rps = {"low": low, "med": med, "high": high, "extra": extra}
+
+runs = [
+    ("A", ["low", "med", "high", "extra"]),
+    ("B", ["low", "med", "high"]),
+    ("C", ["low", "med", "high"]),
+    ("C-prime", ["low", "med", "high", "extra"]),
+    ("C-attack", ["low", "med", "high"]),
+]
+
+out_csv = os.path.join(bench_dir, "bench-summary.csv")
+cols = ["scenario", "level", "rps_target", "rps_achieved", "p50_ms", "p95_ms", "p99_ms", "err_pct", "waf_cpu_ms_per_req", "waf_thr_pct", "app_cpu_mcpu", "app_thr_pct", "attack_blocked_pct", "benign_403"]
+
+with open(out_csv, "w", newline="", encoding="utf-8") as f:
+    w = csv.writer(f)
+    w.writerow(cols)
+    for scen, levels in runs:
+        for lvl in levels:
+            vals = {k: [] for k in cols[3:]}
+            for r in range(1, reps + 1):
+                tag = f"{scen}-{lvl}-r{r}"
+                k6_path = os.path.join(bench_dir, f"{tag}-k6.json")
+                pods_path = os.path.join(bench_dir, f"{tag}-pods.json")
+                with open(k6_path, encoding="utf-8") as kf:
+                    km = json.load(kf)["metrics"]
+                with open(pods_path, encoding="utf-8") as pf:
+                    pm = json.load(pf)
+
+                rps_a = km["http_reqs"]["rate"]
+                p50 = km["http_req_duration"]["med"]
+                p95 = km["http_req_duration"]["p(95)"]
+                p99 = km["http_req_duration"].get("p(99)", 0.0)
+                err = (km.get("benign_error_rate", km["http_req_failed"])["value"]) * 100.0
+                app_cpu = pm["sos-animales"]["cpu_total_avg_mcpu"] or 0.0
+                app_thr = pm["sos-animales"]["throttle_pct"] or 0.0
+
+                if scen == "A":
+                    waf_ms_req = 0.0
+                    waf_thr = 0.0
+                else:
+                    waf_cpu = pm["caddy-waf"]["cpu_total_avg_mcpu"] or 0.0
+                    waf_thr = pm["caddy-waf"]["throttle_pct"] or 0.0
+                    waf_ms_req = waf_cpu / rps_a if rps_a > 0 else 0.0
+
+                att_tot = km.get("attack_requests_total", {}).get("count", 0)
+                att_blk = km.get("attack_requests_blocked_403", {}).get("count", 0)
+                att_pct = (att_blk / att_tot * 100.0) if att_tot > 0 else 0.0
+                b403 = km.get("benign_requests_403", {}).get("count", 0)
+
+                vals["rps_achieved"].append(rps_a)
+                vals["p50_ms"].append(p50)
+                vals["p95_ms"].append(p95)
+                vals["p99_ms"].append(p99)
+                vals["err_pct"].append(err)
+                vals["waf_cpu_ms_per_req"].append(waf_ms_req)
+                vals["waf_thr_pct"].append(waf_thr)
+                vals["app_cpu_mcpu"].append(app_cpu)
+                vals["app_thr_pct"].append(app_thr)
+                vals["attack_blocked_pct"].append(att_pct)
+                vals["benign_403"].append(b403)
+
+            row = [scen, lvl, level_rps[lvl]]
+            for k in cols[3:]:
+                m = statistics.median(vals[k])
+                row.append(int(m) if k == "benign_403" else round(m, 2))
+            w.writerow(row)
+
+print("=== Stage 4 Benchmark Medians ===")
+PYEOF
+column -t -s',' "${BENCH_DIR}/bench-summary.csv"
 echo "==> Stage 4 benchmark suite complete. Raw files in ${BENCH_DIR}"
