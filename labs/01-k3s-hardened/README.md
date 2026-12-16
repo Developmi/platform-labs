@@ -9,7 +9,7 @@ What is the CPU/latency cost and resilience under failure of running a CRS-backe
 ## Key findings
 
 - **k3s ships solid defaults**: CIS hardening moves `lab1-server` from `63/2` to `75/1` (`PASS/FAIL`) — see [CIS Hardening & `kube-bench`](#cis-hardening--kube-bench-k3s-cis-111).
-- **Response-body inspection is ~93% of WAF CPU cost**: `~21` vs `~1.7 CPU-ms/req` (`SecResponseBodyAccess On` vs `Off`), and `DetectionOnly` costs the same as `On` — see [Benchmark](#benchmark-k6-1-min-warmup--5-min-measured-median-of-3-runs).
+- **Response-body inspection is ~92% of WAF CPU cost**: `~21` vs `~1.7 CPU-ms/req` (`SecResponseBodyAccess On` vs `Off`), and `DetectionOnly` costs the same as `On` — see [Benchmark](#benchmark-k6-1-min-warmup--5-min-measured-median-of-3-runs).
 - **`Local` preserves client IP (`10.77.0.1`) at higher abrupt-failure cost**: `14` vs `3` failed requests on `kill -9` (`Local` vs `Cluster`) — see [Chaos Under Load](#chaos-under-load-scenario-c--20-rps-300-s-median-of-3-runs).
 - **Reproducible bring-up from zero**: `8.9 min` (`534 s`) from `make up` to `make verify` with zero manual intervention — see [Reproduce, Bring-up Time & Cost](#reproduce-bring-up-time--cost).
 
@@ -46,8 +46,8 @@ Applied `playbooks/l1/baseline.yml` + `playbooks/l2/hardening.yml` (`l2_tailscal
 
 - **All nodes** (`ansible/group_vars/all.yml`):
   - `ip saddr 10.77.0.0/24 tcp dport { 6443, 10250 } accept` — k3s API server (`6443`) and kubelet (`10250`) within `lab1net`.
-  - `ip saddr 10.77.0.0/24 udp dport 51820 accept` — Flannel `wireguard-native` VXLAN/WireGuard overlay between cluster nodes.
-  - `ip saddr 10.42.0.0/16 accept` — pod CIDR traffic toward host services / kube-dns.
+  - `ip saddr 10.77.0.0/24 udp dport 51820 accept` — Flannel `wireguard-native` (WireGuard) overlay between nodes.
+  - `ip saddr 10.42.0.0/16 accept` — pods reaching node-local services (kubelet `10250` from `metrics-server`, API server via the `kubernetes` Service).
 - **Agents only** (`ansible/group_vars/k3s_agents.yml`, in addition to the rules above):
   - `tcp dport { 80, 443 } accept` — HTTP/HTTPS ingress to `caddy-waf` via ServiceLB.
   - `udp dport 443 accept` — HTTP/3 (QUIC) ingress on agents.
