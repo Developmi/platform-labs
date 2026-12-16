@@ -1,0 +1,3 @@
+=== App request counts since 2026-12-16T13:05:08Z ===
+sos-animales-d99f7dc57-4mxgb           node=lab1-agent-1   requests=5398
+sos-animales-d99f7dc57-kp6fv           node=lab1-agent-2   requests=0

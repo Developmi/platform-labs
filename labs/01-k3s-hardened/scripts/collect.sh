@@ -70,6 +70,8 @@ HOST_ENV_TXT="$RAW_16/host-env.txt"
     echo "k6_version=$("$ROOT_DIR"/tools/bin/k6 version)"
     echo "uv_version=$("$ROOT_DIR"/tools/bin/uv --version)"
     echo "sos_animales_image_id=sha256:b04dc1e89f903aec79bedaeb40b5d157fe1e127a6369cde198639c3802d2e260"
+    echo "debian_base_image_cache=cold"
+    echo "sos_animales_docker_cache=warm"
     echo "coredns_replicas=1"
     echo "coredns_nodes=lab1-agent-1"
     echo "--- swapon --show ---"
@@ -174,11 +176,31 @@ if dep_yaml.exists():
     if m:
         caddy_waf_img = m.group(1)
 
+make_up_phases = []
+up_timings_p = raw16 / "up-timings.csv"
+if up_timings_p.exists():
+    with open(up_timings_p, newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            make_up_phases.append({
+                "phase": r["phase"],
+                "start_utc": r["start_utc"],
+                "end_utc": r["end_utc"],
+                "duration_s": int(r["duration_s"]),
+            })
+
+make_up_minutes = None
+up_total_p = raw16 / "up-total.txt"
+if up_total_p.exists():
+    m = re.search(r"TOTAL_ELAPSED_S=(\d+)", up_total_p.read_text(encoding="utf-8"))
+    if m:
+        make_up_minutes = round(int(m.group(1)) / 60.0, 2)
+
 summary = {
     "lab": "01-k3s-hardened",
     "status": "ok",
-    "make_up_minutes": None,
-    "make_up_minutes_note": "Not recorded in raw/ during incremental Stage 1-3 bring-up.",
+    "make_up_date": "2026-12-16" if make_up_minutes is not None else None,
+    "make_up_minutes": make_up_minutes,
+    "make_up_phases": make_up_phases,
     "host_mem_min_mib": min(mem_mins.values()) if mem_mins else None,
     "host_mem_min_by_date_mib": mem_mins,
     "versions": {

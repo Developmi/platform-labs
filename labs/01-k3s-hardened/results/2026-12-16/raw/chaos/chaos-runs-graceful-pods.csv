@@ -1,0 +1,7 @@
+experiment,rep,chaos_start_utc,failed_requests,error_seconds,recovery_seconds,peak_p95_ms,peak_p99_ms,peak_max_ms
+exp1_pod_delete_local,1,2026-12-16T13:27:31Z,0,0,6,100.23,134.35,146.66
+exp1_pod_delete_local,2,2026-12-16T13:33:38Z,0,0,7,159.11,161.9,162.6
+exp1_pod_delete_local,3,2026-12-16T13:39:45Z,0,0,4,248.22,252.99,253.76
+exp2_pod_delete_cluster,1,2026-12-16T13:45:53Z,0,0,6,71.03,92.07,101.86
+exp2_pod_delete_cluster,2,2026-12-16T13:52:00Z,0,0,6,84.2,91.32,93.1
+exp2_pod_delete_cluster,3,2026-12-16T13:58:08Z,0,0,6,98.8,134.0,142.8

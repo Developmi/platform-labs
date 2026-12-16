@@ -1,0 +1,6 @@
+variant,rps_target,rps_achieved,p50_ms,p95_ms,p99_ms,err_pct,dropped_iter,k6_cpu_pct,waf_cpu_mcpu,waf_thr_pct,waf_cpu_ms_per_req,app_cpu_mcpu,app_thr_pct
+a_on_full,30,29.99,41.35,86.86,236.42,0,0,0.41,775.91,0.13,25.87,72.4,0.0
+b_on_no_resp_body,30,30,5.18,6.85,10.54,0,0,0.40,47.05,0.0,1.57,74.68,0.0
+c_detection_only,30,30,41.74,84.21,106.6,0,0,0.39,593.59,0.18,19.79,62.56,0.0
+d_proxy_only,30,30.02,3.61,5.11,6.18,0,0,0.37,12.14,0.0,0.40,62.36,0.0
+e_on_static_ok,30,30.02,1.55,2.11,2.59,0,0,0.34,36.35,0.0,1.21,4.09,0.0

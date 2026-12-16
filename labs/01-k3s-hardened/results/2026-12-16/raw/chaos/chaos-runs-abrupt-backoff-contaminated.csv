@@ -1,0 +1,10 @@
+experiment,rep,chaos_start_utc,failed_requests,error_seconds,recovery_seconds,peak_p95_ms,peak_p99_ms,peak_max_ms
+exp1b_kill9_local,1,2026-12-16T11:39:04Z,21,2,5,108.76,110.15,110.5
+exp1b_kill9_local,2,2026-12-16T11:44:05Z,10,1,14,147.84,148.2,148.29
+exp1b_kill9_local,3,2026-12-16T11:49:06Z,38,2,27,159.62,181.4,186.85
+exp2b_kill9_cluster,1,2026-12-16T11:54:07Z,8,2,56,88.26,103.24,114.22
+exp2b_kill9_cluster,2,2026-12-16T11:59:09Z,3,1,84,92.82,99.81,101.56
+exp2b_kill9_cluster,3,2026-12-16T12:04:10Z,6,3,177,100.4,102.54,103.07
+exp3b_destroy_agent2_120s,1,2026-12-16T12:09:11Z,0,0,140,122.03,139.94,148.19
+exp3b_destroy_agent2_120s,2,2026-12-16T12:14:12Z,0,0,144,131.11,144.19,147.46
+exp3b_destroy_agent2_120s,3,2026-12-16T12:19:14Z,1,1,143,111.6,48008.9,60000.12

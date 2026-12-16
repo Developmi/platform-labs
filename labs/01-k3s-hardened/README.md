@@ -110,7 +110,7 @@ Scenarios: **A** direct `NodePort` (`externalTrafficPolicy: Cluster`), **B** `ca
 
 ---
 
-## Reproduce & Cost
+## Reproduce, Bring-up Time & Cost
 
 ```bash
 make deps
@@ -122,5 +122,30 @@ make chaos
 make down
 ```
 
+- **Timed bring-up from zero (`make up` → `make verify`, `2026-12-16`)**: **8.9 min** (`534 s`), zero manual intervention. Cache state recorded in [env.txt](results/2026-12-16/env.txt): Debian 12 base volume `cold` (deleted by prior `make down`), `sos-animales:v1.3.1` Docker build cache `warm`.
+
+| Phase | Duration (s) |
+| --- | --- |
+| `preflight` | 0 |
+| `tofu_apply` | 13 |
+| `hardened_l1_l2` | 256 |
+| `sysctl` | 2 |
+| `k3s` | 20 |
+| `kube_bench_before` | 14 |
+| `cis_hardening` | 14 |
+| `kube_bench_after` | 13 |
+| `idempotency_l2` | 79 |
+| `apps` | 56 |
+| `verify` | 65 |
+
 - **Cost**: `$0 USD` (local KVM/libvirt). Watchdog `host_mem_min_mib`: `1568 MiB` (`2026-12-16`), `4289 MiB` (`2026-12-15`).
 - **Artifacts**: [summary.json](results/2026-12-16/summary.json), [env.txt](results/2026-12-16/env.txt).
+
+## Raw data
+
+All `raw/` outputs (`kube-bench` JSONs, `k6` JSON summaries, `1s` chaos windows, `EndpointSlices`, `up-timings.csv`, `host-mem.csv`) are committed in git except the per-request `k6` CSVs (`*-k6.csv`, all > 5 MB, ~1.4 GB total), which are excluded in `.gitignore` and archived outside git:
+
+- **Archive**: `lab-01-2026-12-16-raw-k6.tar.zst`
+- **Size**: `48496100 bytes` (`47 MiB`)
+- **SHA256**: `db43aa5e14b2b381d18f5992d9657c32b5ffbd9bcc035e994a84fe3780db5764`
+- **Distribution**: will be published as a release asset on `lab-01-2026-12-16` after merge.

@@ -25,3 +25,7 @@ labs/*/ansible/inventory.ini
 # Editor / OS
 .DS_Store
 *.swp
+
+# Large per-request k6 CSVs (> 5 MB) and their release archive
+labs/*/results/*/raw/**/*-k6.csv
+labs/*/results/*.tar.zst

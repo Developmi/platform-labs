@@ -10,6 +10,8 @@ JQ="$ROOT_DIR/tools/bin/jq"
 KUBECONFIG_PATH="$LAB_DIR/.secrets/kubeconfig"
 RAW_DIR="${RAW_DIR:-$LAB_DIR/results/$(date +%Y-%m-%d)/raw}"
 mkdir -p "$RAW_DIR"
+VERIFY_T0="$(date +%s)"
+VERIFY_S_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 WAF_HOST="${WAF_HOST:-10.77.0.11}"
 
@@ -94,5 +96,11 @@ echo "==> [Verify] 6. PSA labels, NetworkPolicy default-deny, and non-privileged
 
 echo "==> [Verify] 7. Node requests <= 80% allocatable (collect.sh)"
 "$SCRIPT_DIR/collect.sh" --check-requests
+
+VERIFY_T1="$(date +%s)"
+VERIFY_E_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+if [[ -f "$RAW_DIR/up-timings.csv" ]]; then
+    printf 'verify,%s,%s,%s\n' "$VERIFY_S_UTC" "$VERIFY_E_UTC" "$((VERIFY_T1 - VERIFY_T0))" >>"$RAW_DIR/up-timings.csv"
+fi
 
 echo "==> All Stage 3 functional & security verifications PASSED."

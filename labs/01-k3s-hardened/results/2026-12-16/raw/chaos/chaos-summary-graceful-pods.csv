@@ -1,0 +1,3 @@
+experiment,failed_med,err_s_med,rec_s_med,peak_p95_med_ms,peak_p99_med_ms,peak_max_med_ms,runs_failed,runs_rec_s
+exp1_pod_delete_local,0,0,6,159.11,161.9,162.6,0|0|0,6|7|4
+exp2_pod_delete_cluster,0,0,6,84.2,92.07,101.86,0|0|0,6|6|6
