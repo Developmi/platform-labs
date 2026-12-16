@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
 
       - name: Install pinned tools and dependencies
-        run: make deps
+        run: make deps-ci
 
       - name: Run all linters and validators
         run: make lint
