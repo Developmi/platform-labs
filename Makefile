@@ -135,7 +135,7 @@ bench:
 
 chaos:
 	@$(LAB)/scripts/preflight.sh --mode chaos --env-file "$(RESULTS_DIR)/env.txt"
-	@echo "Lab 01 chaos experiments will be wired in Stage 5 (via run_with_watchdog.sh)."
+	@RAW_DIR="$(CURDIR)/$(RESULTS_DIR)/raw" $(LAB)/scripts/run_with_watchdog.sh --raw-dir "$(RESULTS_DIR)/raw" --summary "$(RESULTS_DIR)/summary.json" -- $(LAB)/scripts/chaos.sh
 
 down:
 	@$(LAB)/scripts/down.sh
