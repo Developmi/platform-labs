@@ -134,45 +134,124 @@ run_k6_measured() {
 
 record_coredns
 
-if [[ "$MODE" == "calibrate" ]]; then
-    STEPS="${CALIBRATE_STEPS:-25 50 100 150 200 250 300}"
-    STEP_DUR="${CALIBRATE_DURATION:-30s}"
-    WARMUP_DUR="${CALIBRATE_WARMUP:-10s}"
+run_calibrate_scenario() {
+    local scen="$1"
+    local target_url="$2"
+    local steps="100 200 300 400 600 800 1000 1200 1500"
+    local step_dur="60s"
+    local warmup_dur="10s"
+    local out_csv="${BENCH_DIR}/calibrate-${scen}.csv"
+    local p95_100=""
 
-    open_nodeport_a
-    echo "==> Running calibration ramp on Scenario A (http://${AGENT1_IP}:${NODEPORT}, CPUs=${K6_CPUS})"
-    echo "rps_target,rps_achieved,p50_ms,p95_ms,p99_ms,err_pct" >"${BENCH_DIR}/calibrate.csv"
+    echo "==> Running extended calibration on Scenario ${scen} (${target_url}, CPUs=${K6_CPUS}, step=${step_dur}, warmup=${warmup_dur})"
+    echo "rps_target,rps_achieved,p50_ms,p95_ms,p99_ms,err_pct,dropped_iter,k6_cpu_4cores_pct,app_cpu_mcpu,app_thr_pct,waf_cpu_mcpu,waf_thr_pct,stop_reason" >"$out_csv"
 
-    for rps in $STEPS; do
+    for rps in $steps; do
         taskset -c "$K6_CPUS" "$K6" run --quiet \
-            -e TARGET_URL="http://${AGENT1_IP}:${NODEPORT}" -e RPS="$rps" -e DURATION="$WARMUP_DUR" -e ATTACK_RATE="0" \
+            -e TARGET_URL="$target_url" -e RPS="$rps" -e DURATION="$warmup_dur" -e ATTACK_RATE="0" \
             "$SCENARIOS_JS" >/dev/null
 
-        cal_json="${BENCH_DIR}/calibrate-rps-${rps}.json"
-        taskset -c "$K6_CPUS" "$K6" run --quiet \
-            -e TARGET_URL="http://${AGENT1_IP}:${NODEPORT}" -e RPS="$rps" -e DURATION="$STEP_DUR" -e ATTACK_RATE="0" \
+        local cal_json="${BENCH_DIR}/calibrate-${scen}-rps-${rps}.json"
+        local pods_csv="${BENCH_DIR}/calibrate-${scen}-rps-${rps}-pods.csv"
+        local pods_json="${BENCH_DIR}/calibrate-${scen}-rps-${rps}-pods.json"
+        local done_dir done_file samp_pid k6_cpu_pct
+
+        done_dir="$(mktemp -d)"
+        done_file="${done_dir}/done"
+        "$SCRIPT_DIR/sample_pods.sh" --out-csv "$pods_csv" --out-json "$pods_json" --done-file "$done_file" &
+        samp_pid=$!
+
+        k6_cpu_pct="$("$ROOT_DIR/tools/bin/uv" run --locked python3 -c '
+import os, subprocess, sys, time
+t0 = time.monotonic()
+p = subprocess.Popen(sys.argv[1:], stdout=subprocess.DEVNULL)
+_, _, rusage = os.wait4(p.pid, 0)
+dt = max(0.01, time.monotonic() - t0)
+cpu_s = rusage.ru_utime + rusage.ru_stime
+pct_4 = (cpu_s / (dt * 4.0)) * 100.0
+print(f"{pct_4:.2f}")
+if p.returncode != 0:
+    sys.exit(p.returncode)
+' taskset -c "$K6_CPUS" "$K6" run --quiet \
+            -e TARGET_URL="$target_url" -e RPS="$rps" -e DURATION="$step_dur" -e ATTACK_RATE="0" \
             --summary-trend-stats="avg,min,med,max,p(90),p(95),p(99)" \
             --summary-export="$cal_json" \
-            "$SCENARIOS_JS"
+            "$SCENARIOS_JS")"
 
-        # shellcheck disable=SC2016
-        "$JQ" -r --argjson rps "$rps" '
+        touch "$done_file"
+        wait "$samp_pid" || true
+        rm -rf "$done_dir"
+
+        local metrics_row rps_ach p50 p95 p99 err_pct dropped app_cpu app_thr waf_cpu waf_thr
+        metrics_row="$("$JQ" -r '
             .metrics |
             [
-                $rps,
                 ((.http_reqs.rate // 0) * 100 | round / 100),
                 ((.http_req_duration.med // 0) * 100 | round / 100),
                 ((.http_req_duration["p(95)"] // 0) * 100 | round / 100),
                 ((.http_req_duration["p(99)"] // 0) * 100 | round / 100),
-                (((.http_req_failed.value // 0) * 100) * 100 | round / 100)
-            ] | @csv
-        ' "$cal_json" >>"${BENCH_DIR}/calibrate.csv"
+                (((.http_req_failed.value // 0) * 100) * 100 | round / 100),
+                (.dropped_iterations.count // 0)
+            ] | @tsv
+        ' "$cal_json")"
+        read -r rps_ach p50 p95 p99 err_pct dropped <<<"$metrics_row"
+
+        app_cpu="$("$JQ" -r '.["sos-animales"].cpu_total_avg_mcpu // 0' "$pods_json")"
+        app_thr="$("$JQ" -r '.["sos-animales"].throttle_pct // 0' "$pods_json")"
+        if [[ "$scen" == "C" ]]; then
+            waf_cpu="$("$JQ" -r '.["caddy-waf"].cpu_total_avg_mcpu // 0' "$pods_json")"
+            waf_thr="$("$JQ" -r '.["caddy-waf"].throttle_pct // 0' "$pods_json")"
+        else
+            waf_cpu="-"
+            waf_thr="-"
+        fi
+
+        [[ -z "$p95_100" ]] && p95_100="$p95"
+
+        local stop_reason
+        stop_reason="$("$ROOT_DIR/tools/bin/uv" run --locked python3 -c '
+import sys
+rps_t, rps_a, p95, p95_base, err, drop = map(float, sys.argv[1:7])
+reasons = []
+if p95 > 2.0 * p95_base:
+    reasons.append(f"p95>{2*p95_base:.2f}ms")
+if err > 1.0:
+    reasons.append("err>1%")
+if rps_a < 0.95 * rps_t:
+    reasons.append("rps<95%")
+if drop > 0:
+    reasons.append(f"dropped={int(drop)}")
+print(";".join(reasons) if reasons else "ok")
+' "$rps" "$rps_ach" "$p95" "$p95_100" "$err_pct" "$dropped")"
+
+        printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' \
+            "$rps" "$rps_ach" "$p50" "$p95" "$p99" "$err_pct" "$dropped" "$k6_cpu_pct" \
+            "$app_cpu" "$app_thr" "$waf_cpu" "$waf_thr" "$stop_reason" >>"$out_csv"
+
+        echo "  [Calibrate ${scen} @ ${rps} RPS] achieved=${rps_ach} p50=${p50}ms p95=${p95}ms p99=${p99}ms err=${err_pct}% dropped=${dropped} k6_cpu=${k6_cpu_pct}% app=${app_cpu}m(${app_thr}%thr) waf=${waf_cpu}m(${waf_thr}%thr) -> ${stop_reason}"
+
+        if [[ "$stop_reason" != "ok" ]]; then
+            echo "==> Stopping Scenario ${scen} calibration at ${rps} RPS (${stop_reason})"
+            break
+        fi
     done
+}
+
+if [[ "$MODE" == "calibrate" ]]; then
+    open_nodeport_a
+    run_calibrate_scenario "A" "http://${AGENT1_IP}:${NODEPORT}"
     close_nodeport_a
 
+    apply_waf_overlay "caddy-waf-bench"
+    run_calibrate_scenario "C" "http://${AGENT1_IP}"
+    apply_waf_overlay "caddy-waf"
+
     echo ""
-    echo "=== Calibration Table (Scenario A, direct NodePort Cluster) ==="
-    column -t -s',' "${BENCH_DIR}/calibrate.csv"
+    echo "=== Calibration Table: Scenario A (Direct NodePort Cluster) ==="
+    column -t -s',' "${BENCH_DIR}/calibrate-A.csv"
+    echo ""
+    echo "=== Calibration Table: Scenario C (caddy-waf SecRuleEngine On, no rate limit) ==="
+    column -t -s',' "${BENCH_DIR}/calibrate-C.csv"
     echo ""
     echo "Set LEVEL_LOW_RPS, LEVEL_MED_RPS, LEVEL_HIGH_RPS in labs/01-k3s-hardened/bench/levels.env before running 'make bench'."
     exit 0
