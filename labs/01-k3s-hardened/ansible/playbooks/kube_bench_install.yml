@@ -1,0 +1,22 @@
+---
+- name: Install kube-bench binary and cfg/ on all nodes
+  hosts: k3s_cluster
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Ensure /opt/kube-bench directory exists
+      ansible.builtin.file:
+        path: /opt/kube-bench
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Unarchive pinned kube-bench tarball to /opt/kube-bench
+      ansible.builtin.unarchive:
+        src: "{{ playbook_dir }}/../../../../vendor/kube-bench/kube-bench_linux_amd64.tar.gz"
+        dest: /opt/kube-bench
+        owner: root
+        group: root
+        creates: /opt/kube-bench/kube-bench

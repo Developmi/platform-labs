@@ -85,6 +85,16 @@ deps:
 	else \
 		echo "$(K3S_INSTALL_SH_SHA256)  vendor/k3s/install.sh" | sha256sum -c -; \
 	fi
+	@mkdir -p vendor/kube-bench
+	@kb_ver=$(patsubst v%,%,$(KUBE_BENCH_VERSION)); \
+	if [ ! -f vendor/kube-bench/kube-bench_linux_amd64.tar.gz ]; then \
+		echo "Downloading kube-bench $(KUBE_BENCH_VERSION)..."; \
+		curl -fsSL "https://github.com/aquasecurity/kube-bench/releases/download/$(KUBE_BENCH_VERSION)/kube-bench_$${kb_ver}_linux_amd64.tar.gz" -o vendor/kube-bench/kube-bench_linux_amd64.tar.gz.tmp; \
+		echo "$(KUBE_BENCH_TAR_SHA256_AMD64)  vendor/kube-bench/kube-bench_linux_amd64.tar.gz.tmp" | sha256sum -c -; \
+		mv vendor/kube-bench/kube-bench_linux_amd64.tar.gz.tmp vendor/kube-bench/kube-bench_linux_amd64.tar.gz; \
+	else \
+		echo "$(KUBE_BENCH_TAR_SHA256_AMD64)  vendor/kube-bench/kube-bench_linux_amd64.tar.gz" | sha256sum -c -; \
+	fi
 
 preflight:
 	@$(LAB)/scripts/preflight.sh --mode "$(PREFLIGHT_MODE)"
@@ -102,7 +112,7 @@ chaos:
 	@echo "Lab 01 chaos experiments will be wired in Stage 5 (via run_with_watchdog.sh)."
 
 down:
-	@echo "Lab 01 teardown will be wired in Stage 6."
+	@$(LAB)/scripts/down.sh
 
 lint:
 	@$(TOOLS)/tofu -chdir=$(LAB)/infra/local fmt -check -recursive

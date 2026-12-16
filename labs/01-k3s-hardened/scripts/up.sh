@@ -72,8 +72,11 @@ echo "==> [Stage 2] Installing k3s base (pre-CIS)"
 echo "==> [Stage 2] Waiting for all k3s nodes to be Ready"
 "$TOOLS/kubectl" --kubeconfig "$SECRETS_DIR/kubeconfig" wait --for=condition=Ready nodes --all --timeout=120s
 
+echo "==> [Stage 2] Installing kube-bench binary on nodes"
+"$UV" run --locked ansible-playbook -i "$INVENTORY" "$ANSIBLE_DIR/playbooks/kube_bench_install.yml"
+
 echo "==> [Stage 2] Running kube-bench (before CIS hardening)"
-"$SCRIPT_DIR/kube-bench.sh" "$RAW_DIR/kube-bench-before.json"
+"$SCRIPT_DIR/kube-bench.sh" before "$RAW_DIR"
 
 echo "==> [Stage 2] Applying k3s CIS hardening"
 "$UV" run --locked ansible-playbook -i "$INVENTORY" "$ANSIBLE_DIR/playbooks/k3s_harden.yml"
@@ -82,6 +85,6 @@ echo "==> [Stage 2] Waiting for all k3s nodes to be Ready after CIS hardening"
 "$TOOLS/kubectl" --kubeconfig "$SECRETS_DIR/kubeconfig" wait --for=condition=Ready nodes --all --timeout=120s
 
 echo "==> [Stage 2] Running kube-bench (after CIS hardening)"
-"$SCRIPT_DIR/kube-bench.sh" "$RAW_DIR/kube-bench-after.json"
+"$SCRIPT_DIR/kube-bench.sh" after "$RAW_DIR"
 
 echo "==> [Stage 2] k3s installation and CIS hardening complete."
