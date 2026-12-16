@@ -25,7 +25,7 @@ export JQ_SHA256_LINUX_AMD64 JQ_SHA256_LINUX_ARM64
 
 .DEFAULT_GOAL := help
 
-.PHONY: help deps preflight up verify bench chaos down lint
+.PHONY: help deps preflight up verify bench-calibrate bench chaos down lint
 
 help:
 	@echo "platform-labs — Lab 01 (k3s-hardened + caddy-waf)"
@@ -125,9 +125,13 @@ up:
 verify:
 	@RAW_DIR="$(CURDIR)/$(RESULTS_DIR)/raw" $(LAB)/scripts/verify.sh
 
+bench-calibrate:
+	@$(LAB)/scripts/preflight.sh --mode bench --env-file "$(RESULTS_DIR)/env.txt"
+	@RAW_DIR="$(CURDIR)/$(RESULTS_DIR)/raw" ENV_FILE="$(CURDIR)/$(RESULTS_DIR)/env.txt" $(LAB)/scripts/run_with_watchdog.sh --raw-dir "$(RESULTS_DIR)/raw" --summary "$(RESULTS_DIR)/summary.json" -- $(LAB)/scripts/bench.sh --mode calibrate
+
 bench:
 	@$(LAB)/scripts/preflight.sh --mode bench --env-file "$(RESULTS_DIR)/env.txt"
-	@echo "Lab 01 benchmark will be wired in Stage 4 (via run_with_watchdog.sh)."
+	@RAW_DIR="$(CURDIR)/$(RESULTS_DIR)/raw" ENV_FILE="$(CURDIR)/$(RESULTS_DIR)/env.txt" $(LAB)/scripts/run_with_watchdog.sh --raw-dir "$(RESULTS_DIR)/raw" --summary "$(RESULTS_DIR)/summary.json" -- $(LAB)/scripts/bench.sh --mode run
 
 chaos:
 	@$(LAB)/scripts/preflight.sh --mode chaos --env-file "$(RESULTS_DIR)/env.txt"
@@ -148,8 +152,8 @@ lint:
 	@if find $(LAB)/k8s -name '*.yml' -o -name '*.yaml' 2>/dev/null | grep -q .; then \
 		$(TOOLS)/kubectl kustomize --load-restrictor=LoadRestrictionsNone $(LAB)/k8s/caddy-waf | $(TOOLS)/kubeconform -strict -summary -; \
 		$(TOOLS)/kubectl kustomize --load-restrictor=LoadRestrictionsNone $(LAB)/k8s/caddy-waf | $(TOOLS)/kube-linter lint -; \
-		$(TOOLS)/kubeconform -strict -summary $(LAB)/k8s/sos-animales/*.yaml; \
-		$(TOOLS)/kube-linter lint $(LAB)/k8s/sos-animales/*.yaml; \
+		$(TOOLS)/kubeconform -strict -summary $(LAB)/k8s/sos-animales/*.yaml $(LAB)/k8s/bench-scenario-a/*.yaml; \
+		$(TOOLS)/kube-linter lint $(LAB)/k8s/sos-animales/*.yaml $(LAB)/k8s/bench-scenario-a/*.yaml; \
 	fi
 	@$(TOOLS)/actionlint
 	@$(TOOLS)/zizmor .github/workflows

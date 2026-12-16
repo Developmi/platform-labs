@@ -21,7 +21,9 @@ echo "==> [Verify] 1. GET / through caddy-waf (http://${WAF_HOST}/) -> 200 + sec
 HEADERS_FILE="$(mktemp)"
 trap 'rm -f "$HEADERS_FILE"' EXIT
 CODE_HOME="$(curl -sS -o /dev/null -D "$HEADERS_FILE" -w '%{http_code}' "http://${WAF_HOST}/")"
-echo "GET / -> HTTP ${CODE_HOME}"
+cp "$HEADERS_FILE" "$RAW_DIR/caddy-waf-headers.txt"
+echo "GET / -> HTTP ${CODE_HOME} (saved headers to $RAW_DIR/caddy-waf-headers.txt)"
+cat "$RAW_DIR/caddy-waf-headers.txt"
 [[ "$CODE_HOME" == "200" ]] || { echo "FAIL: expected 200 on GET /" >&2; exit 1; }
 for hdr in "x-content-type-options" "x-frame-options" "referrer-policy" "content-security-policy"; do
     if ! grep -qi "^${hdr}:" "$HEADERS_FILE"; then
@@ -62,7 +64,8 @@ fi
 printf '%s\n' "$LOG_LINE" >"$RAW_DIR/caddy-waf-client-ip.log"
 echo "Saved client IP log line to $RAW_DIR/caddy-waf-client-ip.log"
 
-echo "==> [Verify] 5. Rate limit: 150 requests in <60s -> 429 from ~101 onward"
+echo "==> [Verify] 5. Rate limit: wait 61s for fresh window, then 150 requests -> 100x200 + 50x429"
+sleep 61
 RL_CODES="$(seq 1 150 | xargs -P 1 -I{} curl -sS -o /dev/null -w '%{http_code}\n' "http://${WAF_HOST}/health/live")"
 COUNT_200="$(grep -c '^200$' <<<"$RL_CODES" || true)"
 COUNT_429="$(grep -c '^429$' <<<"$RL_CODES" || true)"

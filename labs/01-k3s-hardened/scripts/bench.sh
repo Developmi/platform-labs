@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LAB_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+ROOT_DIR="$(cd "$LAB_DIR/../.." && pwd)"
+
+KUBECTL="$ROOT_DIR/tools/bin/kubectl"
+K6="$ROOT_DIR/tools/bin/k6"
+JQ="$ROOT_DIR/tools/bin/jq"
+KUBECONFIG_PATH="$LAB_DIR/.secrets/kubeconfig"
+KNOWN_HOSTS="$LAB_DIR/.secrets/known_hosts"
+SSH_KEY="${SSH_PRIVATE_KEY_PATH:-$HOME/.ssh/id_ed25519}"
+SSH_USER="${SSH_USER:-automation}"
+
+MODE="run"
+RAW_DIR="${RAW_DIR:-$LAB_DIR/results/$(date +%Y-%m-%d)/raw}"
+ENV_FILE="${ENV_FILE:-$LAB_DIR/results/$(date +%Y-%m-%d)/env.txt}"
+BENCH_DIR="$RAW_DIR/bench"
+LEVELS_FILE="$LAB_DIR/bench/levels.env"
+SCENARIOS_JS="$LAB_DIR/bench/scenarios.js"
+
+# shellcheck source=/dev/null
+[[ -f "$LEVELS_FILE" ]] && source "$LEVELS_FILE"
+K6_CPUS="${K6_CPUS:-0-3}"
+AGENT1_IP="10.77.0.11"
+NODEPORT=30080
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+    --mode)
+        MODE="${2:?}"
+        shift 2
+        ;;
+    *)
+        echo "Unknown argument: $1" >&2
+        exit 2
+        ;;
+    esac
+done
+
+mkdir -p "$BENCH_DIR"
+
+kc() {
+    "$KUBECTL" --kubeconfig "$KUBECONFIG_PATH" "$@"
+}
+
+record_coredns() {
+    local cdns_info
+    cdns_info="$(kc -n kube-system get pod -l k8s-app=kube-dns -o json | "$JQ" -r '[.items[] | "\(.spec.nodeName)"] | "coredns_replicas=\(length)\ncoredns_nodes=\(join(","))"')"
+    mkdir -p "$(dirname "$ENV_FILE")"
+    if ! grep -q '^coredns_replicas=' "$ENV_FILE" 2>/dev/null; then
+        printf '%s\n' "$cdns_info" >>"$ENV_FILE"
+    fi
+}
+
+NODEPORT_ACTIVE=0
+cleanup_bench() {
+    if [[ "$NODEPORT_ACTIVE" -eq 1 ]]; then
+        echo "==> Cleaning up temporary NodePort (${NODEPORT}), bench NetworkPolicy, and firewall rule on ${AGENT1_IP}"
+        kc delete -f "$LAB_DIR/k8s/bench-scenario-a/" --ignore-not-found >/dev/null 2>&1 || true
+        ssh -i "$SSH_KEY" -o UserKnownHostsFile="$KNOWN_HOSTS" -o BatchMode=yes "${SSH_USER}@${AGENT1_IP}" \
+            "for h in \$(sudo nft -a list chain inet filter input | awk '/tcp dport ${NODEPORT} accept/ {print \$NF}'); do sudo nft delete rule inet filter input handle \$h; done" >/dev/null 2>&1 || true
+        NODEPORT_ACTIVE=0
+    fi
+}
+trap cleanup_bench EXIT
+
+open_nodeport_a() {
+    echo "==> Creating temporary NodePort ${NODEPORT} (externalTrafficPolicy: Cluster) and opening for 10.77.0.1 on ${AGENT1_IP}"
+    kc apply -f "$LAB_DIR/k8s/bench-scenario-a/"
+    ssh -i "$SSH_KEY" -o UserKnownHostsFile="$KNOWN_HOSTS" -o BatchMode=yes "${SSH_USER}@${AGENT1_IP}" \
+        "if ! sudo nft list chain inet filter input | grep -q 'tcp dport ${NODEPORT} accept'; then sudo nft insert rule inet filter input ip saddr 10.77.0.1 tcp dport ${NODEPORT} accept; fi"
+    NODEPORT_ACTIVE=1
+    # Verify NodePort responds before starting load
+    for _ in $(seq 1 15); do
+        if [[ "$(curl -sS -o /dev/null -w '%{http_code}' "http://${AGENT1_IP}:${NODEPORT}/health/live" || true)" == "200" ]]; then
+            return 0
+        fi
+        sleep 1
+    done
+    echo "ERROR: NodePort http://${AGENT1_IP}:${NODEPORT}/health/live did not respond 200" >&2
+    exit 1
+}
+
+close_nodeport_a() {
+    cleanup_bench
+}
+
+apply_waf_overlay() {
+    local overlay="$1"
+    echo "==> Switching caddy-waf to overlay: ${overlay}"
+    "$KUBECTL" kustomize --load-restrictor=LoadRestrictionsNone "$LAB_DIR/k8s/${overlay}" | kc apply -f -
+    kc -n caddy-waf rollout status deployment/caddy-waf --timeout=120s
+}
+
+run_k6_measured() {
+    local tag="$1"
+    local target_url="$2"
+    local rps="$3"
+    local attack_rate="$4"
+    local warmup="${BENCH_WARMUP:-1m}"
+    local duration="${BENCH_DURATION:-5m}"
+
+    echo "==> [${tag}] Warmup (${warmup}, rps=${rps}, attack_rate=${attack_rate}) -> ${target_url}"
+    taskset -c "$K6_CPUS" "$K6" run --quiet \
+        -e TARGET_URL="$target_url" -e RPS="$rps" -e DURATION="$warmup" -e ATTACK_RATE="$attack_rate" \
+        "$SCENARIOS_JS" >/dev/null
+
+    local summary_json="${BENCH_DIR}/${tag}-k6.json"
+    local raw_csv="${BENCH_DIR}/${tag}-k6.csv"
+    local pods_csv="${BENCH_DIR}/${tag}-pods.csv"
+    local pods_json="${BENCH_DIR}/${tag}-pods.json"
+
+    local done_dir done_file samp_pid
+    done_dir="$(mktemp -d)"
+    done_file="${done_dir}/done"
+
+    "$SCRIPT_DIR/sample_pods.sh" --out-csv "$pods_csv" --out-json "$pods_json" --done-file "$done_file" &
+    samp_pid=$!
+
+    echo "==> [${tag}] Measured run (${duration}, rps=${rps}) -> ${summary_json}"
+    taskset -c "$K6_CPUS" "$K6" run \
+        -e TARGET_URL="$target_url" -e RPS="$rps" -e DURATION="$duration" -e ATTACK_RATE="$attack_rate" \
+        --summary-trend-stats="avg,min,med,max,p(90),p(95),p(99)" \
+        --summary-export="$summary_json" \
+        --out "csv=${raw_csv}" \
+        "$SCENARIOS_JS"
+
+    touch "$done_file"
+    wait "$samp_pid" || true
+    rm -rf "$done_dir"
+}
+
+record_coredns
+
+if [[ "$MODE" == "calibrate" ]]; then
+    STEPS="${CALIBRATE_STEPS:-25 50 100 150 200 250 300}"
+    STEP_DUR="${CALIBRATE_DURATION:-30s}"
+    WARMUP_DUR="${CALIBRATE_WARMUP:-10s}"
+
+    open_nodeport_a
+    echo "==> Running calibration ramp on Scenario A (http://${AGENT1_IP}:${NODEPORT}, CPUs=${K6_CPUS})"
+    echo "rps_target,rps_achieved,p50_ms,p95_ms,p99_ms,err_pct" >"${BENCH_DIR}/calibrate.csv"
+
+    for rps in $STEPS; do
+        taskset -c "$K6_CPUS" "$K6" run --quiet \
+            -e TARGET_URL="http://${AGENT1_IP}:${NODEPORT}" -e RPS="$rps" -e DURATION="$WARMUP_DUR" -e ATTACK_RATE="0" \
+            "$SCENARIOS_JS" >/dev/null
+
+        cal_json="${BENCH_DIR}/calibrate-rps-${rps}.json"
+        taskset -c "$K6_CPUS" "$K6" run --quiet \
+            -e TARGET_URL="http://${AGENT1_IP}:${NODEPORT}" -e RPS="$rps" -e DURATION="$STEP_DUR" -e ATTACK_RATE="0" \
+            --summary-trend-stats="avg,min,med,max,p(90),p(95),p(99)" \
+            --summary-export="$cal_json" \
+            "$SCENARIOS_JS"
+
+        # shellcheck disable=SC2016
+        "$JQ" -r --argjson rps "$rps" '
+            .metrics |
+            [
+                $rps,
+                ((.http_reqs.rate // 0) * 100 | round / 100),
+                ((.http_req_duration.med // 0) * 100 | round / 100),
+                ((.http_req_duration["p(95)"] // 0) * 100 | round / 100),
+                ((.http_req_duration["p(99)"] // 0) * 100 | round / 100),
+                (((.http_req_failed.value // 0) * 100) * 100 | round / 100)
+            ] | @csv
+        ' "$cal_json" >>"${BENCH_DIR}/calibrate.csv"
+    done
+    close_nodeport_a
+
+    echo ""
+    echo "=== Calibration Table (Scenario A, direct NodePort Cluster) ==="
+    column -t -s',' "${BENCH_DIR}/calibrate.csv"
+    echo ""
+    echo "Set LEVEL_LOW_RPS, LEVEL_MED_RPS, LEVEL_HIGH_RPS in labs/01-k3s-hardened/bench/levels.env before running 'make bench'."
+    exit 0
+fi
+
+if [[ -z "${LEVEL_LOW_RPS:-}" || -z "${LEVEL_MED_RPS:-}" || -z "${LEVEL_HIGH_RPS:-}" ]]; then
+    echo "ERROR: LEVEL_LOW_RPS, LEVEL_MED_RPS, LEVEL_HIGH_RPS must be set in bench/levels.env. Run 'make bench-calibrate' first." >&2
+    exit 1
+fi
+
+REPS="${BENCH_REPS:-3}"
+
+# Scenario A: direct to app (NodePort Cluster)
+open_nodeport_a
+for level in low med high; do
+    case "$level" in
+    low) rps="$LEVEL_LOW_RPS" ;;
+    med) rps="$LEVEL_MED_RPS" ;;
+    high) rps="$LEVEL_HIGH_RPS" ;;
+    esac
+    for rep in $(seq 1 "$REPS"); do
+        run_k6_measured "A-${level}-r${rep}" "http://${AGENT1_IP}:${NODEPORT}" "$rps" "0"
+    done
+done
+close_nodeport_a
+
+# Scenario B: caddy-waf SecRuleEngine DetectionOnly (no rate limit)
+apply_waf_overlay "caddy-waf-bench-detection"
+for level in low med high; do
+    case "$level" in
+    low) rps="$LEVEL_LOW_RPS" ;;
+    med) rps="$LEVEL_MED_RPS" ;;
+    high) rps="$LEVEL_HIGH_RPS" ;;
+    esac
+    for rep in $(seq 1 "$REPS"); do
+        run_k6_measured "B-${level}-r${rep}" "http://${AGENT1_IP}" "$rps" "0"
+    done
+done
+
+# Scenario C: caddy-waf SecRuleEngine On (no rate limit) + C-attack (5% malicious)
+apply_waf_overlay "caddy-waf-bench"
+for level in low med high; do
+    case "$level" in
+    low) rps="$LEVEL_LOW_RPS" ;;
+    med) rps="$LEVEL_MED_RPS" ;;
+    high) rps="$LEVEL_HIGH_RPS" ;;
+    esac
+    for rep in $(seq 1 "$REPS"); do
+        run_k6_measured "C-${level}-r${rep}" "http://${AGENT1_IP}" "$rps" "0"
+        run_k6_measured "C-attack-${level}-r${rep}" "http://${AGENT1_IP}" "$rps" "0.05"
+    done
+done
+
+# Restore production lab caddy-waf overlay (with rate limiting)
+apply_waf_overlay "caddy-waf"
+echo "==> Stage 4 benchmark suite complete. Raw files in ${BENCH_DIR}"

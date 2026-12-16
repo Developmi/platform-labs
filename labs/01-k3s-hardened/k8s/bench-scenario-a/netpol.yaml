@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-app-ingress-bench-nodeport
+  namespace: sos-animales
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: sos-animales
+  policyTypes:
+    - Ingress
+  ingress:
+    # Temporary policy applied ONLY during Scenario A (direct NodePort Cluster):
+    # allows host 10.77.0.1 and node/pod SNAT CIDRs (10.77.0.0/24, 10.42.0.0/16)
+    # when kube-proxy masquerades cross-node NodePort traffic.
+    - from:
+        - ipBlock:
+            cidr: 10.77.0.0/24
+        - ipBlock:
+            cidr: 10.42.0.0/16
+      ports:
+        - port: 8000
+          protocol: TCP

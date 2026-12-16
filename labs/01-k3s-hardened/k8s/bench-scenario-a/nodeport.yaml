@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: sos-animales-bench-nodeport
+  namespace: sos-animales
+  labels:
+    app.kubernetes.io/name: sos-animales
+    app.kubernetes.io/component: bench-nodeport
+  annotations:
+    ignore-check.kube-linter.io/dangling-service: "Temporary NodePort applied only during Scenario A"
+spec:
+  type: NodePort
+  # externalTrafficPolicy: Cluster ensures traffic from lab1-agent-1 balances across
+  # both sos-animales replicas (lab1-agent-1 and lab1-agent-2), matching ClusterIP
+  # behavior behind caddy-waf so Scenario A is not biased to a single replica.
+  externalTrafficPolicy: Cluster
+  selector:
+    app.kubernetes.io/name: sos-animales
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      nodePort: 30080
+      protocol: TCP
